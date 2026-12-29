@@ -8,8 +8,196 @@
 <title>Dimitrios Mallios</title>
 <link>https://dimimal.github.io/notes.html</link>
 <atom:link href="https://dimimal.github.io/notes.xml" rel="self" type="application/rss+xml"/>
-<description>Technical notes, insights, and thoughts on AI Engineering, deep learning, and software development.</description>
-<generator>quarto-1.8.27</generator>
-<lastBuildDate>Mon, 09 Feb 2026 00:18:21 GMT</lastBuildDate>
+<description>Interactive notebooks and technical notes on reinforcement learning, training LLMs and VLMs, agents, and optimization.</description>
+<generator>quarto-1.11.10</generator>
+<lastBuildDate>Tue, 29 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>RL for LLMs</title>
+  <dc:creator>Dimitrios Mallios</dc:creator>
+  <link>https://dimimal.github.io/notes/rl-for-llms/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<div class="series-hero-img">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://dimimal.github.io/notes/rl-for-llms/rl-cover.png" class="img-fluid figure-img"></p>
+<figcaption>Policy rollouts exploring a reward landscape — high-reward trajectories climb toward the summit while low-reward rollouts fade out</figcaption>
+</figure>
+</div>
+<p><span class="img-credit">Sampled policy rollouts exploring a reward landscape: high-reward trajectories converge onto the summit (+R) while low-reward rollouts are pruned.</span></p>
+</div>
+<p>A hands-on technical series on reinforcement learning (RL) for large language models, written for ML practitioners and researchers:</p>
+<ul>
+<li><strong>First principles to frontier methods:</strong> Starts from the basic RL loop and why SFT + mid-training matter, then builds step by step to PPO, GRPO, DAPO, Dr.&nbsp;GRPO, MO-GRPO, MOPD, and async RL systems.</li>
+<li><strong>Live &amp; transparent:</strong> Every figure and number is computed in plain PyTorch on a laptop CPU in seconds — no fabricated curves, and interactive browser sliders let you test how parameters shift the dynamics directly on the page.</li>
+<li><strong>Diagnostic mindset:</strong> Each notebook ties the math to the real metrics logged in TRL and verl, showing how to spot healthy optimization versus collapse or reward hacking.</li>
+</ul>
+<section id="how-the-series-builds" class="level2">
+<h2 class="anchored" data-anchor-id="how-the-series-builds">How the series builds</h2>
+<div class="rl-roadmap-card">
+  <svg viewbox="0 0 880 186" width="100%" aria-label="Four-phase learning arc of the RL for LLMs series">
+    <defs>
+      <marker id="rl-arr" viewbox="0 0 10 10" refx="8" refy="5" markerwidth="6" markerheight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#94a0ad"></path>
+      </marker>
+    </defs>
+
+    <!-- Phase 1 -->
+    <rect x="8" y="24" width="196" height="136" rx="12" fill="#161a20" stroke="#4c9aff" stroke-width="1.6"></rect>
+    <text x="24" y="49" fill="#4c9aff" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 1 · 00–03</text>
+    <text x="24" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Foundations</text>
+    <text x="24" y="96" fill="#b4bfcc" font-size="12">• RL loop &amp; SFT vs. RL</text>
+    <text x="24" y="116" fill="#b4bfcc" font-size="12">• Token MDP, V / Q / A, GAE</text>
+    <text x="24" y="136" fill="#b4bfcc" font-size="12">• Rewards, KL &amp; masking</text>
+
+    <line x1="208" y1="92" x2="228" y2="92" stroke="#94a0ad" stroke-width="1.5" marker-end="url(#rl-arr)"></line>
+
+    <!-- Phase 2 -->
+    <rect x="232" y="24" width="196" height="136" rx="12" fill="#161a20" stroke="#22b583" stroke-width="1.6"></rect>
+    <text x="248" y="49" fill="#22b583" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 2 · 04–05</text>
+    <text x="248" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Core Algorithms</text>
+    <text x="248" y="96" fill="#b4bfcc" font-size="12">• PPO &amp; clipped surrogate</text>
+    <text x="248" y="116" fill="#b4bfcc" font-size="12">• Critic vs. critic-free</text>
+    <text x="248" y="136" fill="#b4bfcc" font-size="12">• GRPO &amp; group baselines</text>
+
+    <line x1="432" y1="92" x2="452" y2="92" stroke="#94a0ad" stroke-width="1.5" marker-end="url(#rl-arr)"></line>
+
+    <!-- Phase 3 -->
+    <rect x="456" y="24" width="196" height="136" rx="12" fill="#161a20" stroke="#e06c38" stroke-width="1.6"></rect>
+    <text x="472" y="49" fill="#e06c38" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 3 · 06–08</text>
+    <text x="472" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Modern Variants</text>
+    <text x="472" y="96" fill="#b4bfcc" font-size="12">• DAPO &amp; Dr. GRPO fixes</text>
+    <text x="472" y="116" fill="#b4bfcc" font-size="12">• Multi-objective MO-GRPO</text>
+    <text x="472" y="136" fill="#b4bfcc" font-size="12">• On-policy distill &amp; MOPD</text>
+
+    <line x1="656" y1="92" x2="676" y2="92" stroke="#94a0ad" stroke-width="1.5" marker-end="url(#rl-arr)"></line>
+
+    <!-- Phase 4 -->
+    <rect x="680" y="24" width="192" height="136" rx="12" fill="#161a20" stroke="#d99b26" stroke-width="1.6"></rect>
+    <text x="696" y="49" fill="#d99b26" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 4 · 09–10</text>
+    <text x="696" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Systems &amp; Ops</text>
+    <text x="696" y="96" fill="#b4bfcc" font-size="12">• Sync vs. async rollouts</text>
+    <text x="696" y="116" fill="#b4bfcc" font-size="12">• Staleness &amp; mismatch</text>
+    <text x="696" y="136" fill="#b4bfcc" font-size="12">• Diagnostics &amp; rewards</text>
+  </svg>
+</div>
+</section>
+<section id="available-notebooks" class="level2">
+<h2 class="anchored" data-anchor-id="available-notebooks">Available notebooks</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Notebook</th>
+<th>What it covers</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>00</td>
+<td><a href="../../notes/rl-for-llms/00-why-rl.html">Why reinforcement learning for language models?</a></td>
+<td>Classic RL loop → LLM mapping, 4-stage pipeline (pre-training, mid-training, SFT, RL), reward taxonomy, REINFORCE, KL-regularized objective, and interactive explorers</td>
+<td>Published</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="planned-series-roadmap" class="level2">
+<h2 class="anchored" data-anchor-id="planned-series-roadmap">Planned series roadmap</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Topic</th>
+<th>Core question</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>01</td>
+<td>RL foundations on tokens</td>
+<td>How do returns, values, advantages, and baselines turn one reward into a per-token learning signal?</td>
+<td>Planned</td>
+</tr>
+<tr class="even">
+<td>02</td>
+<td>Rewards and KL</td>
+<td>How are reward models trained, and how should the KL penalty be placed and estimated?</td>
+<td>Planned</td>
+</tr>
+<tr class="odd">
+<td>03</td>
+<td>Loss masking</td>
+<td>Which tokens should receive gradient, and what breaks when the mask is wrong?</td>
+<td>Planned</td>
+</tr>
+<tr class="even">
+<td>04</td>
+<td>PPO</td>
+<td>How do we reuse samples safely, and what does a critic buy us?</td>
+<td>Planned</td>
+</tr>
+<tr class="odd">
+<td>05</td>
+<td>GRPO</td>
+<td>Can a group of samples replace the critic?</td>
+<td>Planned</td>
+</tr>
+<tr class="even">
+<td>06</td>
+<td>DAPO and Dr.&nbsp;GRPO</td>
+<td>Which details of GRPO bias training, and how do we fix them?</td>
+<td>Planned</td>
+</tr>
+<tr class="odd">
+<td>07</td>
+<td>MO-GRPO</td>
+<td>What goes wrong when we add several rewards together?</td>
+<td>Planned</td>
+</tr>
+<tr class="even">
+<td>08</td>
+<td>On-policy distillation and MOPD</td>
+<td>How do we use teachers as a dense reward, and merge several of them?</td>
+<td>Planned</td>
+</tr>
+<tr class="odd">
+<td>09</td>
+<td>Sync vs.&nbsp;async RL</td>
+<td>How do we keep GPUs busy without training on stale data?</td>
+<td>Planned</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>Diagnostics and reward design</td>
+<td>What do we log, how do we read it, and how do we design rewards per task?</td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+ ]]></description>
+  <category>RL for LLMs</category>
+  <category>reinforcement learning</category>
+  <category>post-training</category>
+  <guid>https://dimimal.github.io/notes/rl-for-llms/</guid>
+  <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://dimimal.github.io/notes/rl-for-llms/rl-cover.png" medium="image" type="image/png" height="77" width="144"/>
+</item>
 </channel>
 </rss>

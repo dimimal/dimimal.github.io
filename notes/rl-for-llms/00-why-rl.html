@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Dimitrios Mallios">
+<meta name="dcterms.date" content="2026-12-29">
+<meta name="description" content="How pre-training, mid-training, SFT, and RL fit together, what the reward R actually is, and the KL-regularized objective behind modern post-training.">
+
+<title>00 · Why reinforcement learning for language models? – Dimitrios Mallios</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../images/D-letter.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-dc7f897a1adbff0fc149db0a4a685e4b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-QHMZ21P3LH"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-QHMZ21P3LH', { 'anonymize_ip': true});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="rl-notes.css">
+<meta property="og:title" content="00 · Why reinforcement learning for language models? – Dimitrios Mallios">
+<meta property="og:description" content="How pre-training, mid-training, SFT, and RL fit together, what the reward R actually is, and the KL-regularized objective behind modern post-training.">
+<meta property="og:image" content="https://dimimal.github.io/notes/rl-for-llms/00-why-rl_files/figure-html/cell-3-output-1.png">
+<meta property="og:site_name" content="Dimitrios Mallios">
+<meta property="og:image:height" content="396">
+<meta property="og:image:width" content="1271">
+<meta name="twitter:title" content="00 · Why reinforcement learning for language models? – Dimitrios Mallios">
+<meta name="twitter:description" content="How pre-training, mid-training, SFT, and RL fit together, what the reward R actually is, and the KL-regularized objective behind modern post-training.">
+<meta name="twitter:image" content="https://dimimal.github.io/notes/rl-for-llms/00-why-rl_files/figure-html/cell-3-output-1.png">
+<meta name="twitter:creator" content="@dimi_Mall">
+<meta name="twitter:site" content="@dimi_Mall">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../images/D-letter.png" alt="" class="navbar-logo light-content">
+    <img src="../../images/D-letter.png" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Dimitrios Mallios</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../notes.html"> 
+<span class="menu-text">Notes</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../publications.html"> 
+<span class="menu-text">Publications</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://scholar.google.com/citations?user=0-RaorMAAAAJ&amp;hl=en"> <i class="bi bi-google" role="img" aria-label="Google Scholar">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/dimimal"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/dimitris-mallios/"> <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://twitter.com/dimi_Mall"> <i class="bi bi-twitter-x" role="img" aria-label="Twitter">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">00 · Why reinforcement learning for language models?</h1>
+                  <div>
+        <div class="description">
+          How pre-training, mid-training, SFT, and RL fit together, what the reward R actually is, and the KL-regularized objective behind modern post-training.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">RL for LLMs</div>
+                <div class="quarto-category">reinforcement learning</div>
+                <div class="quarto-category">foundations</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Dimitrios Mallios </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 29, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-is-reinforcement-learning" id="toc-what-is-reinforcement-learning" class="nav-link active" data-scroll-target="#what-is-reinforcement-learning">1. What is reinforcement learning?</a></li>
+  <li><a href="#where-rl-sits-in-the-llm-training-pipeline" id="toc-where-rl-sits-in-the-llm-training-pipeline" class="nav-link" data-scroll-target="#where-rl-sits-in-the-llm-training-pipeline">2. Where RL sits in the LLM training pipeline</a>
+  <ul class="collapse">
+  <li><a href="#mid-training-bridging-general-pre-training-and-post-training" id="toc-mid-training-bridging-general-pre-training-and-post-training" class="nav-link" data-scroll-target="#mid-training-bridging-general-pre-training-and-post-training">Mid-training: bridging general pre-training and post-training</a></li>
+  <li><a href="#why-sft-is-indispensable" id="toc-why-sft-is-indispensable" class="nav-link" data-scroll-target="#why-sft-is-indispensable">Why SFT is indispensable</a></li>
+  <li><a href="#what-rl-adds-on-top-of-sft" id="toc-what-rl-adds-on-top-of-sft" class="nav-link" data-scroll-target="#what-rl-adds-on-top-of-sft">What RL adds on top of SFT</a></li>
+  </ul></li>
+  <li><a href="#a-toy-imitation-is-capped-but-rl-needs-a-starting-point" id="toc-a-toy-imitation-is-capped-but-rl-needs-a-starting-point" class="nav-link" data-scroll-target="#a-toy-imitation-is-capped-but-rl-needs-a-starting-point">3. A toy: imitation is capped, but RL needs a starting point</a>
+  <ul class="collapse">
+  <li><a href="#the-catch-why-rl-still-depends-on-sft" id="toc-the-catch-why-rl-still-depends-on-sft" class="nav-link" data-scroll-target="#the-catch-why-rl-still-depends-on-sft">The catch: why RL still depends on SFT</a></li>
+  <li><a href="#interactive-explorer-sft-vs.-rl-dynamics" id="toc-interactive-explorer-sft-vs.-rl-dynamics" class="nav-link" data-scroll-target="#interactive-explorer-sft-vs.-rl-dynamics">Interactive explorer: SFT vs.&nbsp;RL dynamics</a></li>
+  </ul></li>
+  <li><a href="#what-is-the-reward-r" id="toc-what-is-the-reward-r" class="nav-link" data-scroll-target="#what-is-the-reward-r">4. What is the reward <span class="math inline">R</span>?</a></li>
+  <li><a href="#why-we-cannot-simply-backpropagate-the-reward" id="toc-why-we-cannot-simply-backpropagate-the-reward" class="nav-link" data-scroll-target="#why-we-cannot-simply-backpropagate-the-reward">5. Why we cannot simply backpropagate the reward</a></li>
+  <li><a href="#the-objective-maximize-reward-but-stay-close-to-where-you-started" id="toc-the-objective-maximize-reward-but-stay-close-to-where-you-started" class="nav-link" data-scroll-target="#the-objective-maximize-reward-but-stay-close-to-where-you-started">6. The objective: maximize reward, but stay close to where you started</a>
+  <ul class="collapse">
+  <li><a href="#interactive-explorer-kl-penalty-beta-and-proxy-over-optimization" id="toc-interactive-explorer-kl-penalty-beta-and-proxy-over-optimization" class="nav-link" data-scroll-target="#interactive-explorer-kl-penalty-beta-and-proxy-over-optimization">Interactive explorer: KL penalty <span class="math inline">\beta</span> and proxy over-optimization</a></li>
+  </ul></li>
+  <li><a href="#a-map-of-the-series" id="toc-a-map-of-the-series" class="nav-link" data-scroll-target="#a-map-of-the-series">7. A map of the series</a>
+  <ul class="collapse">
+  <li><a href="#shared-notation" id="toc-shared-notation" class="nav-link" data-scroll-target="#shared-notation">Shared notation</a></li>
+  </ul></li>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways">Key takeaways</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<p><a href="https://colab.research.google.com/github/dimimal/dimimal.github.io/blob/master/notes/rl-for-llms/00-why-rl.ipynb">Open in Colab</a> · Series overview: <a href="../../notes/rl-for-llms/index.html">RL for LLMs</a></p>
+<p>This is the first notebook in a series on reinforcement learning (RL) for large language models:</p>
+<ul>
+<li><strong>Scope:</strong> Moves from first principles to current reasoning-model methods — PPO, GRPO, DAPO, Dr.&nbsp;GRPO, MO-GRPO, and MOPD.</li>
+<li><strong>Focus:</strong> Emphasizes <em>why</em> each idea exists, what it trades off, and how to diagnose training health from logged metrics.</li>
+<li><strong>Reproducibility:</strong> Every number and figure is computed live on a laptop CPU in seconds using small, exactly solvable toy problems. Paper results are quoted with citations and never redrawn as if measured here.</li>
+</ul>
+<div class="callout callout-style-simple callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>What you will learn
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>The core RL loop (policy, state, action, environment, reward) and how it maps onto language models and the four training stages (pre-training, mid-training, SFT, RL).</li>
+<li>What “the reward <span class="math inline">R</span>” is in practice: a scalar judgment of a completion coming from humans, verifiers, judges, teachers, or environments.</li>
+<li>Why exact reward gradients work in a 5-token toy but break at LLM scale, and how the score-function (REINFORCE) identity resolves this.</li>
+<li>The KL-regularized objective <span class="math inline">\max_\pi \mathbb{E}[r] - \beta\,\mathrm{KL}(\pi\,\|\,\pi_{\text{ref}})</span>, why proxy rewards fail without KL, and how to read training logs.</li>
+</ul>
+</div>
+</div>
+<div id="48209edb" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:03.026305Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:03.025207Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:08.394777Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:08.393765Z&quot;}}" data-execution_count="1">
+<details class="code-fold">
+<summary>Setup &amp; plotting style (PyTorch CPU + dark theme)</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch.nn.functional <span class="im">as</span> F</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.patches <span class="im">import</span> FancyBboxPatch</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">0</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>torch.set_printoptions(precision<span class="op">=</span><span class="dv">4</span>, sci_mode<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Dark figure theme matched to the site; CVD-validated categorical palette.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>SURFACE, INK, MUTED, GRID <span class="op">=</span> <span class="st">"#1e2228"</span>, <span class="st">"#e6ebf0"</span>, <span class="st">"#94a0ad"</span>, <span class="st">"#2e343d"</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>BLUE, ORANGE, AQUA <span class="op">=</span> <span class="st">"#4c9aff"</span>, <span class="st">"#e06c38"</span>, <span class="st">"#22b583"</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>YELLOW, MAGENTA, GREEN <span class="op">=</span> <span class="st">"#d99b26"</span>, <span class="st">"#de5d8e"</span>, <span class="st">"#2db84d"</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>plt.rcParams.update({</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"figure.facecolor"</span>: SURFACE,</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.facecolor"</span>: SURFACE,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"savefig.facecolor"</span>: SURFACE,</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.edgecolor"</span>: GRID,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.labelcolor"</span>: INK,</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"text.color"</span>: INK,</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xtick.color"</span>: MUTED,</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ytick.color"</span>: MUTED,</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"grid.color"</span>: GRID,</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">"grid.linewidth"</span>: <span class="fl">0.7</span>,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">"grid.alpha"</span>: <span class="fl">0.75</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.grid"</span>: <span class="va">True</span>,</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.spines.top"</span>: <span class="va">False</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.spines.right"</span>: <span class="va">False</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.prop_cycle"</span>: plt.cycler(</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>[BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN]</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="st">"font.family"</span>: <span class="st">"sans-serif"</span>,</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="st">"font.sans-serif"</span>: [<span class="st">"Source Sans 3"</span>, <span class="st">"Noto Sans"</span>, <span class="st">"Segoe UI"</span>, <span class="st">"DejaVu Sans"</span>],</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    <span class="st">"mathtext.fontset"</span>: <span class="st">"stixsans"</span>,</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    <span class="st">"font.size"</span>: <span class="fl">10.5</span>,</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.titlesize"</span>: <span class="fl">11.5</span>,</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.titleweight"</span>: <span class="st">"semibold"</span>,</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.titlelocation"</span>: <span class="st">"left"</span>,</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.titlepad"</span>: <span class="dv">12</span>,</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="st">"axes.labelpad"</span>: <span class="dv">8</span>,</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="st">"lines.linewidth"</span>: <span class="fl">2.2</span>,</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="st">"legend.frameon"</span>: <span class="va">False</span>,</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    <span class="st">"figure.dpi"</span>: <span class="dv">140</span>,</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    <span class="st">"figure.figsize"</span>: (<span class="fl">8.0</span>, <span class="fl">3.6</span>),</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<section id="what-is-reinforcement-learning" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-reinforcement-learning">1. What is reinforcement learning?</h2>
+<p>Before applying RL to language models, here is the core idea in four points:</p>
+<ul>
+<li><strong>Trial and error, not labels:</strong> Supervised learning tells a model the exact right answer; RL only returns a scalar <strong>reward</strong> saying how well an attempt went.</li>
+<li><strong>The agent–environment loop:</strong> An <strong>agent</strong> uses a <strong>policy</strong> <span class="math inline">\pi_\theta(a \mid s)</span> to choose an <strong>action</strong> <span class="math inline">a</span> in a <strong>state</strong> <span class="math inline">s</span>; the <strong>environment</strong> updates the state and returns a <strong>reward</strong> <span class="math inline">r</span>. One full interaction (a game, or one LLM reply) is an <strong>episode</strong> (<a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton &amp; Barto, 2018</a>).</li>
+<li><strong>Three classic challenges:</strong> <em>Exploration vs.&nbsp;exploitation</em> (try new actions vs.&nbsp;repeat what worked), <em>credit assignment</em> (when reward arrives only at the end, which actions earned it?), and <em>on-policy data</em> (your own choices determine which mistakes you see).</li>
+<li><strong>Direct map to LLMs:</strong> An LLM is a policy whose actions are tokens — Notebook <a href="01-rl-foundations.ipynb">01</a> formalizes this as a token-level MDP; the diagram below gives the big picture.</li>
+</ul>
+<div id="99ea0748" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:08.401274Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:08.400624Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:09.198508Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:09.198508Z&quot;}}" data-execution_count="2">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="00-why-rl_files/figure-html/cell-3-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="where-rl-sits-in-the-llm-training-pipeline" class="level2">
+<h2 class="anchored" data-anchor-id="where-rl-sits-in-the-llm-training-pipeline">2. Where RL sits in the LLM training pipeline</h2>
+<p>A modern assistant or reasoning model is built in four complementary stages — the first three imitate curated text with cross-entropy, while only the fourth learns from the model’s own generated responses:</p>
+<div id="fc2adc7a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:09.204655Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:09.204655Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:09.682775Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:09.682775Z&quot;}}" data-execution_count="3">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="00-why-rl_files/figure-html/cell-4-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Data</th>
+<th>Objective</th>
+<th>What it gives the model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pre-training</td>
+<td>Trillions of general text and code tokens</td>
+<td>Next-token cross-entropy</td>
+<td>Broad world knowledge, language fluency, and general representations</td>
+</tr>
+<tr class="even">
+<td>Mid-training</td>
+<td>Curated high-quality, domain-heavy, or long-context mixtures</td>
+<td>Continued next-token cross-entropy (often with LR decay and longer context)</td>
+<td>Targeted domain depth (math, code, reasoning traces) and extended context length</td>
+</tr>
+<tr class="odd">
+<td>Supervised fine-tuning (SFT)</td>
+<td>Curated <code>(prompt, response)</code> demonstrations</td>
+<td>Cross-entropy on response tokens</td>
+<td>Instruction following, dialogue and tool formats, and reliable starting behavior</td>
+</tr>
+<tr class="even">
+<td>RL post-training</td>
+<td>Prompts plus a <strong>reward signal</strong></td>
+<td>Maximize expected reward while staying near a reference</td>
+<td>Refined preferences, higher correctness, and strategies beyond demonstrations</td>
+</tr>
+</tbody>
+</table>
+<section id="mid-training-bridging-general-pre-training-and-post-training" class="level3">
+<h3 class="anchored" data-anchor-id="mid-training-bridging-general-pre-training-and-post-training">Mid-training: bridging general pre-training and post-training</h3>
+<ul>
+<li><strong>When it is applied:</strong> Between bulk pre-training and post-training — either as a dedicated annealing phase as the learning rate decays, or as continued pre-training right before SFT.</li>
+<li><strong>Why it is applied:</strong> Post-training (SFT and RL) is far better at <em>eliciting and formatting</em> existing capabilities than teaching large bodies of new knowledge from scratch.</li>
+<li><strong>What it targets:</strong> Higher-density, cleaner data in key domains (math, code, science, synthetic reasoning traces) and context-length extension (e.g., to 32k–128k+), giving SFT and RL a stronger base to build on (see e.g.&nbsp;<a href="https://arxiv.org/abs/2501.00656">OLMo 2, arXiv:2501.00656</a>).</li>
+</ul>
+</section>
+<section id="why-sft-is-indispensable" class="level3">
+<h3 class="anchored" data-anchor-id="why-sft-is-indispensable">Why SFT is indispensable</h3>
+<p>RL does not replace SFT. In practice, <strong>SFT is the foundation that makes post-training work</strong>:</p>
+<ul>
+<li><strong>Turns a text completer into an assistant:</strong> Base and mid-trained models predict document continuations; SFT teaches instruction following, chat/turn structure, valid tool calls, refusal boundaries, and clean stopping.</li>
+<li><strong>Dense, low-variance supervision:</strong> Every response token receives an exact cross-entropy gradient, making SFT orders of magnitude more sample-efficient than RL for teaching formats, styles, and reasoning conventions.</li>
+<li><strong>Moves probability mass into the learnable region:</strong> RL can only reinforce outputs the policy already samples (demonstrated in Section 3).
+<ul>
+<li>Without SFT, PPO-based RLHF struggles to learn reliably (<a href="https://arxiv.org/abs/2307.04964">Secrets of RLHF, arXiv:2307.04964</a>).</li>
+<li>Pure RL from a base model (<code>DeepSeek-R1-Zero</code>) can elicit reasoning, but suffers from poor readability and language mixing; adding a small <strong>cold-start SFT</strong> stage fixes both and accelerates convergence (<a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1, arXiv:2501.12948</a>).</li>
+</ul></li>
+</ul>
+</section>
+<section id="what-rl-adds-on-top-of-sft" class="level3">
+<h3 class="anchored" data-anchor-id="what-rl-adds-on-top-of-sft">What RL adds on top of SFT</h3>
+<p>Once pre-training, mid-training, and SFT provide a strong starting policy, RL lets the model generate its own completions and learn from a score:</p>
+<ul>
+<li><strong>The ceiling moves:</strong> Imitation converges to the demonstration distribution, mistakes included. Reward optimization can exceed demonstrators wherever the reward recognizes better answers than demonstrators consistently write.</li>
+<li><strong>On-policy negative feedback:</strong> SFT only says “produce this” on offline text; RL also says “not that” on the model’s own generations, closing the gap between training and deployment.</li>
+</ul>
+</section>
+</section>
+<section id="a-toy-imitation-is-capped-but-rl-needs-a-starting-point" class="level2">
+<h2 class="anchored" data-anchor-id="a-toy-imitation-is-capped-but-rl-needs-a-starting-point">3. A toy: imitation is capped, but RL needs a starting point</h2>
+<p>Consider a minimal language model: one prompt (<code>17 + 25 = ?</code>), a five-token vocabulary, and single-token answers.</p>
+<ul>
+<li><strong>Demonstrations (SFT):</strong> Annotators answer <code>42</code> 60% of the time; the rest are near-misses.</li>
+<li><strong>Reward (RL):</strong> A verifier returns <span class="math inline">r(y) = 1</span> if <span class="math inline">y</span> is <code>42</code>, else <span class="math inline">0</span>.</li>
+<li><strong>Exact expectation (possible only because <span class="math inline">|\mathcal{V}| = 5</span>):</strong> We enumerate all five answers to remove sampling noise — minimizing cross-entropy to <span class="math inline">p_{\text{demo}}</span> for SFT, and maximizing the exact expected reward for RL (Section 5 shows what changes when sequences cannot be enumerated):</li>
+</ul>
+<p><span class="math display">
+J(\theta) = \mathbb{E}_{y\sim\pi_\theta}[r(y)] = \sum_{y} \pi_\theta(y)\,r(y).
+</span></p>
+<div id="240576e0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:09.687897Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:09.687897Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:13.727847Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:13.713040Z&quot;}}" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>answers <span class="op">=</span> [<span class="st">"42"</span>, <span class="st">"41"</span>, <span class="st">"43"</span>, <span class="st">"32"</span>, <span class="st">"I don't know"</span>]</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>demo_dist <span class="op">=</span> torch.tensor([<span class="fl">0.60</span>, <span class="fl">0.20</span>, <span class="fl">0.15</span>, <span class="fl">0.05</span>, <span class="fl">0.00</span>])  <span class="co"># annotator dist</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>reward <span class="op">=</span> torch.tensor([<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])          <span class="co"># verifier reward</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>init_logits <span class="op">=</span> torch.tensor([<span class="fl">0.5</span>, <span class="fl">0.3</span>, <span class="fl">0.2</span>, <span class="fl">0.0</span>, <span class="fl">0.8</span>])     <span class="co"># starting policy</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> train(objective, steps<span class="op">=</span><span class="dv">300</span>, lr<span class="op">=</span><span class="fl">0.5</span>, logits0<span class="op">=</span>init_logits):</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    logits <span class="op">=</span> logits0.clone().requires_grad_(<span class="va">True</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    opt <span class="op">=</span> torch.optim.SGD([logits], lr<span class="op">=</span>lr)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    p_correct <span class="op">=</span> []</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        probs <span class="op">=</span> logits.softmax(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> objective <span class="op">==</span> <span class="st">"sft"</span>:</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Cross-entropy to the demonstration distribution</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>            loss <span class="op">=</span> <span class="op">-</span>(demo_dist <span class="op">*</span> probs.clamp_min(<span class="fl">1e-12</span>).log()).<span class="bu">sum</span>()</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>            <span class="co"># Exact expected reward (all 5 answers enumerated)</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>            loss <span class="op">=</span> <span class="op">-</span>(probs <span class="op">*</span> reward).<span class="bu">sum</span>()</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        opt.zero_grad()</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        loss.backward()</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        opt.step()</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        p_correct.append(probs[<span class="dv">0</span>].item())</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> p_correct, logits.detach().softmax(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>sft_curve, sft_final <span class="op">=</span> train(<span class="st">"sft"</span>)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>rl_curve, rl_final <span class="op">=</span> train(<span class="st">"rl"</span>)</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>fmt <span class="op">=</span> <span class="kw">lambda</span> p: <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>a<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>v<span class="sc">:.3f}</span><span class="ss">"</span> <span class="cf">for</span> a, v <span class="kw">in</span> <span class="bu">zip</span>(answers, p.tolist()))</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(answer) after SFT -&gt;"</span>, fmt(sft_final))</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(answer) after RL  -&gt;"</span>, fmt(rl_final))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(answer) after SFT -&gt; 42: 0.599, 41: 0.199, 43: 0.149, 32: 0.049, I don't know: 0.005
+P(answer) after RL  -&gt; 42: 0.994, 41: 0.001, 43: 0.001, 32: 0.001, I don't know: 0.002</code></pre>
+</div>
+</div>
+<div id="26b84c19" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:13.732794Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:13.732794Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:14.158403Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:14.156272Z&quot;}}" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>ax.plot(sft_curve, color<span class="op">=</span>BLUE, label<span class="op">=</span><span class="st">"SFT (imitate demonstrations)"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>ax.plot(rl_curve, color<span class="op">=</span>ORANGE, label<span class="op">=</span><span class="st">"RL (maximize verifier reward)"</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="fl">0.60</span>, color<span class="op">=</span>MUTED, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.1</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>ax.text(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="dv">296</span>, <span class="fl">0.618</span>, <span class="st">"demonstrator accuracy (0.60)"</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>MUTED, ha<span class="op">=</span><span class="st">"right"</span>, va<span class="op">=</span><span class="st">"bottom"</span>, fontsize<span class="op">=</span><span class="fl">9.5</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">"training step"</span>,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"P(correct answer)"</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">1.04</span>),</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"Imitation converges to the demonstrator; RL keeps climbing"</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="00-why-rl_files/figure-html/cell-6-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>What this curve means and why it is useful to log:</p>
+<ul>
+<li><strong>Real-run equivalent:</strong> <code>P(correct answer)</code> mirrors <strong>mean verifier reward</strong> or <strong>pass@1 eval accuracy</strong> logged over training steps against the SFT checkpoint baseline (the dashed line).</li>
+<li><strong>SFT stops at <span class="math inline">p_{\text{demo}}</span>:</strong> Imitation reproduces the annotators’ distribution, near-misses included; <code>I don't know</code> dropped toward zero (<code>0.005</code>) only because it never appeared in the dataset.</li>
+<li><strong>RL breaks past the ceiling:</strong> Crossing cleanly above the SFT baseline confirms the reward is improving the policy beyond its demonstrations (and pushing down zero-reward outputs like <code>I don't know</code>).</li>
+<li><strong>Diagnostic value:</strong> If your RL reward curve flattens right at the SFT baseline, RL is not extracting new signal — usually due to a noisy reward, overly strong regularization (Section 6), or prompts that are already mastered or unsolvable.</li>
+</ul>
+<section id="the-catch-why-rl-still-depends-on-sft" class="level3">
+<h3 class="anchored" data-anchor-id="the-catch-why-rl-still-depends-on-sft">The catch: why RL still depends on SFT</h3>
+<p><strong>RL can only reinforce what the policy already samples:</strong></p>
+<ul>
+<li>In this toy, the gradient of <span class="math inline">\mathbb{E}[r]</span> with respect to the correct logit scales with <span class="math inline">p(1 - p)</span>.</li>
+<li>If the starting probability <span class="math inline">p</span> is tiny, the gradient nearly vanishes.</li>
+<li>With sampled rollouts (rather than exact enumeration), the correct answer may never appear in a batch at all.</li>
+</ul>
+<div id="e8e34b0b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:14.162314Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:14.160815Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:14.992527Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:14.992527Z&quot;}}" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> p0, color <span class="kw">in</span> [(<span class="fl">0.30</span>, ORANGE), (<span class="fl">0.05</span>, AQUA), (<span class="fl">0.005</span>, YELLOW)]:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Fix initial P("42") = p0 while keeping relative proportions of others</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    rest <span class="op">=</span> init_logits[<span class="dv">1</span>:].softmax(<span class="op">-</span><span class="dv">1</span>) <span class="op">*</span> (<span class="fl">1.0</span> <span class="op">-</span> p0)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    logits0 <span class="op">=</span> torch.cat([torch.tensor([p0]), rest]).log()</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    curve, _ <span class="op">=</span> train(<span class="st">"rl"</span>, steps<span class="op">=</span><span class="dv">300</span>, logits0<span class="op">=</span>logits0)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    ax.plot(curve, color<span class="op">=</span>color, label<span class="op">=</span><span class="ss">f"initial P(correct) = </span><span class="sc">{</span>p0<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">"training step"</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"P(correct answer)"</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">1.04</span>),</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"Low initial probability stalls RL — why SFT comes first"</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="00-why-rl_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>What this curve means and why it is useful to log:</p>
+<ul>
+<li><strong>Notice the S-shaped delay:</strong> At <span class="math inline">p_0 = 0.30</span> (post-SFT), RL climbs immediately; at <span class="math inline">p_0 = 0.05</span>, it stays nearly flat for ~20 steps before taking off; at <span class="math inline">p_0 = 0.005</span>, it stalls across the entire 300-step budget.</li>
+<li><strong>What you log in real LLM runs:</strong> Measure <strong>initial pass@k</strong> before launching RL and track the fraction of prompts with <strong>zero reward variance</strong> across rollouts (<code>frac_reward_zero_std</code> in TRL — prompts the model gets 0/G or G/G on).</li>
+<li><strong>Diagnostic value:</strong> A flat reward curve early in RL does not automatically mean your optimizer or learning rate is wrong — the policy may simply be in the <span class="math inline">p_0 \approx 0</span> dead zone. The fix is upstream: strengthen SFT/mid-training to lift <span class="math inline">p_0</span>, or filter prompts to moderate difficulty (revisited as zero-advantage groups in GRPO <a href="05-grpo.ipynb">05</a> and dynamic sampling in DAPO <a href="06-dapo-dr-grpo.ipynb">06</a>).</li>
+</ul>
+</section>
+<section id="interactive-explorer-sft-vs.-rl-dynamics" class="level3">
+<h3 class="anchored" data-anchor-id="interactive-explorer-sft-vs.-rl-dynamics">Interactive explorer: SFT vs.&nbsp;RL dynamics</h3>
+<p>Drag the sliders below to vary the starting probability <span class="math inline">p_0</span> (what SFT provides), demonstrator accuracy, and learning rate. Both curves run the exact same 300-step SGD updates live in your browser:</p>
+<div id="f5f1c863" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:14.997757Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:14.997113Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:15.015789Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:15.015789Z&quot;}}" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<style>.rlw-card {
+  background: #1a1e25;
+  border: 1px solid #2b313a;
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  margin: 1rem 0 1.4rem 0;
+  font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+  color: #dce2e8;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+}
+
+.rlw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.rlw-title {
+  font-family: 'Plus Jakarta Sans', 'Source Sans 3', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #f2f5f8;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rlw-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #22b583;
+  background: rgba(34, 181, 131, 0.12);
+  border: 1px solid rgba(34, 181, 131, 0.32);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+}
+
+.rlw-reset {
+  background: #232832;
+  color: #c5cfd9;
+  border: 1px solid #343c49;
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rlw-reset:hover {
+  background: #2c3340;
+  color: #ffffff;
+}
+
+.rlw-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem 1.15rem;
+  margin-bottom: 0.95rem;
+}
+
+.rlw-ctrl label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: #b4bfcc;
+  margin-bottom: 0.3rem;
+}
+
+.rlw-val {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.83rem;
+  color: #f2f5f8;
+}
+
+.rlw-ctrl input[type="range"] {
+  width: 100%;
+  accent-color: #4c9aff;
+  cursor: pointer;
+}
+
+.rlw-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.95rem;
+}
+
+.rlw-stat {
+  background: #14171c;
+  border: 1px solid #262c35;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.rlw-stat-label {
+  font-size: 0.75rem;
+  color: #94a0ad;
+  margin-bottom: 0.15rem;
+}
+
+.rlw-stat-num {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #f2f5f8;
+}
+
+.rlw-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #1e2228;
+  border: 1px solid #2b313a;
+  border-radius: 8px;
+}
+
+.rlw-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.rlw-panel-title {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #c7d1dc;
+  margin-bottom: 0.4rem;
+}
+</style>
+
+<div id="rlw-sft-rl" class="rlw-card">
+  <div class="rlw-head">
+    <div class="rlw-title">
+      <span class="rlw-badge">Interactive</span>
+      <span>SFT ceiling vs. RL starting probability</span>
+    </div>
+    <button type="button" class="rlw-reset" data-reset="">Reset</button>
+  </div>
+
+  <div class="rlw-controls">
+    <div class="rlw-ctrl">
+      <label><span>Initial P("42"), p₀</span><span class="rlw-val" data-out="p0"></span></label>
+      <input type="range" data-in="p0" min="-2.7" max="-0.3" step="0.02" value="-1.30">
+    </div>
+    <div class="rlw-ctrl">
+      <label><span>Demonstrator accuracy</span><span class="rlw-val" data-out="demo"></span></label>
+      <input type="range" data-in="demo" min="0.30" max="0.95" step="0.01" value="0.60">
+    </div>
+    <div class="rlw-ctrl">
+      <label><span>Learning rate</span><span class="rlw-val" data-out="lr"></span></label>
+      <input type="range" data-in="lr" min="0.10" max="1.50" step="0.05" value="0.50">
+    </div>
+  </div>
+
+  <div class="rlw-metrics">
+    <div class="rlw-stat">
+      <div class="rlw-stat-label">SFT final P("42")</div>
+      <div class="rlw-stat-num" style="color:#4c9aff" data-stat="sft"></div>
+    </div>
+    <div class="rlw-stat">
+      <div class="rlw-stat-label">RL final P("42")</div>
+      <div class="rlw-stat-num" style="color:#e06c38" data-stat="rl"></div>
+    </div>
+    <div class="rlw-stat">
+      <div class="rlw-stat-label">Steps for RL ≥ 0.90</div>
+      <div class="rlw-stat-num" data-stat="steps90"></div>
+    </div>
+  </div>
+
+  <svg class="rlw-svg" viewbox="0 0 680 250" role="img" aria-label="Interactive SFT vs RL curves"></svg>
+</div>
+
+<script>(function () {
+  var root = document.getElementById("rlw-sft-rl");
+  if (!root) return;
+
+  var inP0 = root.querySelector('[data-in="p0"]');
+  var inDemo = root.querySelector('[data-in="demo"]');
+  var inLr = root.querySelector('[data-in="lr"]');
+  var outP0 = root.querySelector('[data-out="p0"]');
+  var outDemo = root.querySelector('[data-out="demo"]');
+  var outLr = root.querySelector('[data-out="lr"]');
+  var stSft = root.querySelector('[data-stat="sft"]');
+  var stRl = root.querySelector('[data-stat="rl"]');
+  var stSteps = root.querySelector('[data-stat="steps90"]');
+  var svg = root.querySelector("svg");
+
+  var restLogits = [0.3, 0.2, 0.0, 0.8];
+  function softmax(z) {
+    var m = Math.max.apply(null, z);
+    var ex = z.map(function (v) { return Math.exp(v - m); });
+    var s = ex.reduce(function (a, b) { return a + b; }, 0);
+    return ex.map(function (v) { return v / s; });
+  }
+  var restBase = softmax(restLogits);
+
+  function simulate(p0, demoAcc, lr) {
+    var steps = 300;
+    var probs0 = [p0].concat(restBase.map(function (v) { return v * (1 - p0); }));
+    var zSft = probs0.map(function (v) { return Math.log(Math.max(v, 1e-12)); });
+    var zRl = zSft.slice();
+    var q = [
+      demoAcc,
+      (1 - demoAcc) * 0.5,
+      (1 - demoAcc) * 0.375,
+      (1 - demoAcc) * 0.125,
+      0.0
+    ];
+    var cSft = [], cRl = [];
+    for (var t = 0; t < steps; t++) {
+      var ps = softmax(zSft);
+      var pr = softmax(zRl);
+      cSft.push(ps[0]);
+      cRl.push(pr[0]);
+      for (var k = 0; k < 5; k++) {
+        zSft[k] -= lr * (ps[k] - q[k]);
+        zRl[k] -= lr * (-pr[0] * ((k === 0 ? 1 : 0) - pr[k]));
+      }
+    }
+    cSft.push(softmax(zSft)[0]);
+    cRl.push(softmax(zRl)[0]);
+    return { sft: cSft, rl: cRl };
+  }
+
+  function render() {
+    var p0 = Math.pow(10, parseFloat(inP0.value));
+    var demoAcc = parseFloat(inDemo.value);
+    var lr = parseFloat(inLr.value);
+
+    outP0.textContent = p0 < 0.01 ? p0.toFixed(4) : p0.toFixed(3);
+    outDemo.textContent = demoAcc.toFixed(2);
+    outLr.textContent = lr.toFixed(2);
+
+    var res = simulate(p0, demoAcc, lr);
+    var finalSft = res.sft[res.sft.length - 1];
+    var finalRl = res.rl[res.rl.length - 1];
+    var hit90 = res.rl.findIndex(function (v) { return v >= 0.90; });
+
+    stSft.textContent = finalSft.toFixed(3);
+    stRl.textContent = finalRl.toFixed(3);
+    stSteps.textContent = hit90 >= 0 ? String(hit90) : "> 300 (stalled)";
+    stSteps.style.color = hit90 >= 0 ? "#22b583" : "#d99b26";
+
+    var W = 680, H = 250, ml = 52, mr = 22, mt = 18, mb = 38;
+    var pw = W - ml - mr, ph = H - mt - mb;
+    var sx = function (i) { return ml + (i / 300) * pw; };
+    var sy = function (v) { return mt + (1 - v) * ph; };
+
+    var grid = "";
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(function (y) {
+      var py = sy(y).toFixed(1);
+      grid += '<line x1="' + ml + '" y1="' + py + '" x2="' + (W - mr) + '" y2="' + py + '" stroke="#2e343d" stroke-width="0.8"/>';
+      grid += '<text x="' + (ml - 8) + '" y="' + (parseFloat(py) + 3.5) + '" fill="#94a0ad" font-size="10.5" text-anchor="end">' + y.toFixed(1) + '</text>';
+    });
+    [0, 50, 100, 150, 200, 250, 300].forEach(function (x) {
+      var px = (ml + (x / 300) * pw).toFixed(1);
+      grid += '<line x1="' + px + '" y1="' + mt + '" x2="' + px + '" y2="' + (H - mb) + '" stroke="#2e343d" stroke-width="0.8"/>';
+      grid += '<text x="' + px + '" y="' + (H - mb + 16) + '" fill="#94a0ad" font-size="10.5" text-anchor="middle">' + x + '</text>';
+    });
+
+    function poly(arr) {
+      return arr.map(function (v, i) { return sx(i).toFixed(1) + "," + sy(v).toFixed(1); }).join(" ");
+    }
+    var demoY = sy(demoAcc).toFixed(1);
+    svg.innerHTML =
+      grid +
+      '<line x1="' + ml + '" y1="' + demoY + '" x2="' + (W - mr) + '" y2="' + demoY + '" stroke="#94a0ad" stroke-width="1.2" stroke-dasharray="5,4"/>' +
+      '<text x="' + (W - mr - 4) + '" y="' + (parseFloat(demoY) - 5) + '" fill="#94a0ad" font-size="10.5" text-anchor="end">demonstrator (' + demoAcc.toFixed(2) + ')</text>' +
+      '<polyline fill="none" stroke="#4c9aff" stroke-width="2.5" points="' + poly(res.sft) + '"/>' +
+      '<polyline fill="none" stroke="#e06c38" stroke-width="2.5" points="' + poly(res.rl) + '"/>' +
+      '<text x="' + (ml + pw / 2) + '" y="' + (H - 6) + '" fill="#dce2e8" font-size="11" text-anchor="middle">training step</text>' +
+      '<text transform="translate(15,' + (mt + ph / 2) + ') rotate(-90)" fill="#dce2e8" font-size="11" text-anchor="middle">P(correct answer)</text>' +
+      '<g transform="translate(' + (W - mr - 172) + ',' + (H - mb - 42) + ')">' +
+        '<line x1="0" y1="7" x2="20" y2="7" stroke="#4c9aff" stroke-width="2.5"/>' +
+        '<text x="27" y="11" fill="#dce2e8" font-size="11">SFT (imitation)</text>' +
+        '<line x1="0" y1="25" x2="20" y2="25" stroke="#e06c38" stroke-width="2.5"/>' +
+        '<text x="27" y="29" fill="#dce2e8" font-size="11">RL (verifier reward)</text>' +
+      '</g>';
+  }
+
+  [inP0, inDemo, inLr].forEach(function (el) { el.addEventListener("input", render); });
+  root.querySelector("[data-reset]").addEventListener("click", function () {
+    inP0.value = "-1.30";
+    inDemo.value = "0.60";
+    inLr.value = "0.50";
+    render();
+  });
+  render();
+})();
+</script>
+</div>
+</div>
+</section>
+</section>
+<section id="what-is-the-reward-r" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-the-reward-r">4. What is the reward <span class="math inline">R</span>?</h2>
+<p>In our toy, the reward was an exact math checker — one of five ways rewards are constructed in practice (see <a href="https://arxiv.org/abs/2504.12501">Lambert, arXiv:2504.12501</a> for a broad survey). More generally, the reward <span class="math inline">r(x, y)</span> is a <strong>scalar judgment of a full completion</strong> <span class="math inline">y</span> given prompt <span class="math inline">x</span>, typically assigned once at the end of the response:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Reward source</th>
+<th>Example</th>
+<th>Signal</th>
+<th>Main risk</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Learned reward model (RLHF)</td>
+<td>A model trained on human preference pairs scores helpfulness</td>
+<td>Dense in value, available for any prompt</td>
+<td>Over-optimization: the policy exploits model quirks (e.g., verbosity)</td>
+</tr>
+<tr class="even">
+<td>Verifier (RLVR, <a href="https://arxiv.org/abs/2411.15124">Tülu 3</a>)</td>
+<td>Exact-match on a math answer; unit tests for code</td>
+<td>Binary and sparse, but grounded</td>
+<td>Weak checkers (brittle parsers, incomplete tests) get gamed</td>
+</tr>
+<tr class="odd">
+<td>LLM judge / rubric</td>
+<td>A strong model grades against instance-specific criteria</td>
+<td>Flexible across open-ended tasks</td>
+<td>Judge biases (position, length, “master key” phrases)</td>
+</tr>
+<tr class="even">
+<td>Teacher model (distillation)</td>
+<td>Per-token log-probability under a stronger model</td>
+<td>Dense, per token</td>
+<td>Student capability is bounded by the teacher</td>
+</tr>
+<tr class="odd">
+<td>Environment outcome (agents)</td>
+<td>Task solved in a sandbox, valid tool execution</td>
+<td>Sparse, long horizon</td>
+<td>Reward tampering with the environment or grader</td>
+</tr>
+</tbody>
+</table>
+<p>Three properties make this signal hard to optimize directly, and each later notebook addresses one of them:</p>
+<ul>
+<li><strong>Sparse and delayed:</strong> Receiving one number after hundreds or thousands of tokens creates the <em>credit assignment</em> problem (which tokens helped and which hurt?). Value functions and advantages (<a href="01-rl-foundations.ipynb">01</a>, <a href="04-ppo.ipynb">04</a>) and group baselines (<a href="05-grpo.ipynb">05</a>) address this.</li>
+<li><strong>Only a proxy:</strong> Any reward is an imperfect stand-in for true quality, and a strong optimizer will exploit the gap (Goodhart’s law). KL regularization (Section 6), reward design (<a href="02-rewards-and-kl.ipynb">02</a>, <a href="10-diagnostics-and-reward-design.ipynb">10</a>), and multi-objective normalization (<a href="07-mo-grpo.ipynb">07</a>) control this drift.</li>
+<li><strong>Not differentiable through sampled text:</strong> We solve this obstacle next.</li>
+</ul>
+</section>
+<section id="why-we-cannot-simply-backpropagate-the-reward" class="level2">
+<h2 class="anchored" data-anchor-id="why-we-cannot-simply-backpropagate-the-reward">5. Why we cannot simply backpropagate the reward</h2>
+<p>Why did <code>loss.backward()</code> work in Section 3, yet fail for real language models?</p>
+<ul>
+<li><strong>In Section 3’s toy:</strong> With only 5 single-token answers, we could sum over the <em>entire</em> output space <span class="math inline">\sum_y \pi_\theta(y)\,r(y)</span> and backpropagate directly through <span class="math inline">\pi_\theta(y)</span>.</li>
+<li><strong>In a real LLM:</strong> A 500-token response over a 100,000-token vocabulary has <span class="math inline">100{,}000^{500}</span> possible sequences. Enumerating the sum is impossible — we can only <em>sample</em> completions <span class="math inline">y \sim \pi_\theta</span>.</li>
+<li><strong>Sampling breaks backprop:</strong> Drawing a discrete token index carries no gradient back to the logits:</li>
+</ul>
+<div id="1bcca1eb" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:15.020497Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:15.020497Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:15.031941Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:15.030197Z&quot;}}" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>logits <span class="op">=</span> init_logits.clone().requires_grad_(<span class="va">True</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>sample <span class="op">=</span> torch.multinomial(logits.softmax(<span class="op">-</span><span class="dv">1</span>), num_samples<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"sampled answer:"</span>, answers[sample.item()], <span class="st">"| grad_fn:"</span>, sample.grad_fn)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>sampled answer: I don't know | grad_fn: None</code></pre>
+</div>
+</div>
+<p>The standard solution is the <strong>score-function</strong> (log-derivative, or REINFORCE) identity (<a href="https://link.springer.com/article/10.1007/BF00992696">Williams, 1992</a>). Whenever the reward <span class="math inline">r(y)</span> does not depend directly on <span class="math inline">\theta</span>, we rewrite the gradient as an expectation over samples:</p>
+<p><span class="math display">
+\nabla_\theta\, \mathbb{E}_{y\sim\pi_\theta}[r(y)]
+= \sum_y r(y)\,\nabla_\theta \pi_\theta(y)
+= \sum_y r(y)\,\pi_\theta(y)\,\nabla_\theta \log \pi_\theta(y)
+= \mathbb{E}_{y\sim\pi_\theta}\big[r(y)\,\nabla_\theta \log\pi_\theta(y)\big].
+</span></p>
+<p>What this identity means in intuition and in code:</p>
+<ul>
+<li><p><strong>Intuition (reward-weighted SFT on own samples):</strong> <span class="math inline">\nabla_\theta \log \pi_\theta(y)</span> is the exact same direction SFT uses to make completion <span class="math inline">y</span> more likely. Multiplying by <span class="math inline">r(y)</span> pushes up high-reward samples, ignores zero-reward samples, and pushes <em>down</em> negative (or below-baseline) samples.</p></li>
+<li><p><strong>From 1-token toy to full LLM responses:</strong> For a multi-token completion <span class="math inline">y = (y_1, \dots, y_T)</span>, the chain rule splits the sequence log-probability into a sum over tokens:</p>
+<p><span class="math display">
+\log \pi_\theta(y \mid x) = \sum_{t=1}^T \log \pi_\theta(y_t \mid x, y_{&lt;t}).
+</span></p>
+<p>So the single sequence reward <span class="math inline">r(x, y)</span> scales every generated token’s gradient — which is why Notebook <a href="01-rl-foundations.ipynb">01</a> introduces per-token credit assignment.</p></li>
+<li><p><strong>One-line PyTorch surrogate:</strong> <code>loss = -(reward * logprob).mean()</code> produces the exact REINFORCE gradient using only sampled completions, their scalar rewards, and standard log-probabilities.</p></li>
+<li><p><strong>Seed of the entire series:</strong> PPO, GRPO, DAPO, Dr.&nbsp;GRPO, and MO-GRPO all start from this line — differing in what replaces raw <span class="math inline">r(y)</span> (the <em>advantage</em>), how older samples are reweighted, and how token losses are averaged.</p></li>
+</ul>
+<p>Let us verify the identity numerically and measure its main cost: variance.</p>
+<div id="8bf0dec8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:15.035083Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:15.034070Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:15.863032Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:15.860925Z&quot;}}" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>logits <span class="op">=</span> init_logits.clone().requires_grad_(<span class="va">True</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>probs <span class="op">=</span> logits.softmax(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>true_grad <span class="op">=</span> torch.autograd.grad((probs <span class="op">*</span> reward).<span class="bu">sum</span>(), logits)[<span class="dv">0</span>]</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> score_function_grad(n_samples, seed):</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    g <span class="op">=</span> torch.Generator().manual_seed(seed)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    lg <span class="op">=</span> init_logits.clone().requires_grad_(<span class="va">True</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    logp <span class="op">=</span> lg.log_softmax(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    ys <span class="op">=</span> torch.multinomial(</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        logp.exp().detach(), n_samples, replacement<span class="op">=</span><span class="va">True</span>, generator<span class="op">=</span>g</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    surrogate <span class="op">=</span> (reward[ys] <span class="op">*</span> logp[ys]).mean()</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> torch.autograd.grad(surrogate, lg)[<span class="dv">0</span>]</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"exact gradient:        "</span>, true_grad)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"estimate (100k draws): "</span>, score_function_grad(<span class="dv">100_000</span>, seed<span class="op">=</span><span class="dv">0</span>))</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>ns <span class="op">=</span> [<span class="dv">4</span>, <span class="dv">16</span>, <span class="dv">64</span>, <span class="dv">256</span>, <span class="dv">1024</span>, <span class="dv">4096</span>]</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>rel_err <span class="op">=</span> [</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    np.mean([</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>        (score_function_grad(n, s) <span class="op">-</span> true_grad).norm().item()</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>        <span class="op">/</span> true_grad.norm().item()</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">200</span>)</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    ])</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> n <span class="kw">in</span> ns</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>exact gradient:         tensor([ 0.1724, -0.0401, -0.0363, -0.0297, -0.0662])
+estimate (100k draws):  tensor([ 0.1727, -0.0402, -0.0364, -0.0298, -0.0663])</code></pre>
+</div>
+</div>
+<div id="542da359" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:15.868494Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:15.866982Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:16.719619Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:16.719113Z&quot;}}" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>ax.loglog(ns, rel_err, <span class="st">"o-"</span>, color<span class="op">=</span>BLUE, label<span class="op">=</span><span class="st">"REINFORCE (mean of 200 trials)"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>ref <span class="op">=</span> rel_err[<span class="dv">0</span>] <span class="op">*</span> (np.array(ns) <span class="op">/</span> ns[<span class="dv">0</span>]) <span class="op">**</span> <span class="op">-</span><span class="fl">0.5</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>ax.loglog(ns, ref, <span class="st">"--"</span>, color<span class="op">=</span>MUTED, lw<span class="op">=</span><span class="fl">1.2</span>, label<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">propto N</span><span class="dv">^</span><span class="vs">{-1/2}</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>ax.annotate(</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"4× samples → 2× lower error"</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    xy<span class="op">=</span>(<span class="dv">256</span>, rel_err[<span class="dv">3</span>]), xytext<span class="op">=</span>(<span class="dv">48</span>, rel_err[<span class="dv">3</span>] <span class="op">*</span> <span class="fl">0.48</span>),</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span>INK, fontsize<span class="op">=</span><span class="fl">9.2</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-&gt;"</span>, color<span class="op">=</span>MUTED, lw<span class="op">=</span><span class="fl">1.1</span>),</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">"samples per gradient estimate, N"</span>,</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"relative error vs exact gradient"</span>,</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="vs">r"Score-function gradients are unbiased, but error falls as </span><span class="dv">$</span><span class="vs">N</span><span class="dv">^</span><span class="vs">{-1/2}</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="00-why-rl_files/figure-html/cell-11-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>What this curve means and why it is useful to understand:</p>
+<ul>
+<li><strong>Reading the log–log slope:</strong> A slope of <span class="math inline">-1/2</span> means <strong>cutting gradient noise in half requires <span class="math inline">4\times</span> more rollouts</strong>, and reducing noise <span class="math inline">10\times</span> requires <strong><span class="math inline">100\times</span> more rollouts</strong>.</li>
+<li><strong>What you log in real LLM runs:</strong> Exact gradients are intractable at scale, so you monitor their proxies — <strong><code>grad_norm</code></strong>, <strong>reward/advantage standard deviation</strong>, and <strong>effective rollout batch size</strong> (prompts × group size <span class="math inline">G</span>).</li>
+<li><strong>Diagnostic value:</strong> Spiking <code>grad_norm</code> or erratic, sawtooth reward curves signal that your rollout budget <span class="math inline">N</span> is too small for the reward variance. Because brute-force scaling of <span class="math inline">N</span> hits this <span class="math inline">N^{-1/2}</span> cost wall, variance-reduction methods (baselines, GAE critics, group normalization in GRPO) are far cheaper than buying stability with GPUs alone.</li>
+</ul>
+</section>
+<section id="the-objective-maximize-reward-but-stay-close-to-where-you-started" class="level2">
+<h2 class="anchored" data-anchor-id="the-objective-maximize-reward-but-stay-close-to-where-you-started">6. The objective: maximize reward, but stay close to where you started</h2>
+<p>Maximizing <span class="math inline">\mathbb{E}[r]</span> unconstrained is risky:</p>
+<ul>
+<li><strong>Proxy exploitation:</strong> The policy drifts into regions where the reward is miscalibrated.</li>
+<li><strong>Forgetting:</strong> It erodes the broad language competence learned during pre-training and SFT.</li>
+<li><strong>The standard safeguard</strong> (<a href="https://arxiv.org/abs/1909.08593">Ziegler et al., arXiv:1909.08593</a>; <a href="https://arxiv.org/abs/2203.02155">InstructGPT, arXiv:2203.02155</a>): penalize KL divergence from a frozen reference policy <span class="math inline">\pi_{\text{ref}}</span> (typically the SFT checkpoint):</li>
+</ul>
+<p><span class="math display">
+\max_{\pi}\;\; \mathbb{E}_{x\sim\mathcal{D}}\Big[\,\mathbb{E}_{y\sim\pi(\cdot\mid x)}\big[r(x,y)\big] \;-\; \beta\, \mathrm{KL}\big(\pi(\cdot\mid x)\,\|\,\pi_{\text{ref}}(\cdot\mid x)\big)\Big].
+</span></p>
+<p>This objective admits a closed-form maximizer, which makes the role of <span class="math inline">\beta</span> transparent:</p>
+<p><span class="math display">
+\pi^*(y\mid x) \;=\; \frac{1}{Z(x)}\,\pi_{\text{ref}}(y\mid x)\,\exp\!\big(r(x,y)/\beta\big).
+</span></p>
+<p>Three consequences follow directly from this formula:</p>
+<ul>
+<li><strong>Exponential reweighting:</strong> The optimal policy is simply the reference policy multiplied by <span class="math inline">\exp(r/\beta)</span> and renormalized.</li>
+<li><strong><span class="math inline">\beta</span> sets the trust budget:</strong> Large <span class="math inline">\beta</span> holds <span class="math inline">\pi^*</span> close to <span class="math inline">\pi_{\text{ref}}</span>; small <span class="math inline">\beta</span> concentrates probability mass sharply on the highest-scoring completions.</li>
+<li><strong>Support is inherited from <span class="math inline">\pi_{\text{ref}}</span>:</strong> Whenever <span class="math inline">\pi_{\text{ref}}(y \mid x) = 0</span>, we also have <span class="math inline">\pi^*(y \mid x) = 0</span> regardless of how high <span class="math inline">r(x, y)</span> is. This is the formal statement of why SFT matters so much: the reference policy defines the support that RL reweights.</li>
+</ul>
+<p>To see the over-optimization trade-off directly, give our toy a <em>flawed</em> proxy reward — one that slightly prefers the confident-sounding wrong answer <code>43</code> (<code>0.95</code>) over the true answer <code>42</code> (<code>0.90</code>) — and compare proxy reward, true accuracy, and KL across <span class="math inline">\beta</span>:</p>
+<div id="a03989c5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:16.721361Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:16.721361Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:17.644711Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:17.642677Z&quot;}}" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>pi_ref <span class="op">=</span> init_logits.softmax(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>true_r <span class="op">=</span> torch.tensor([<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])       <span class="co"># true objective</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>proxy_r <span class="op">=</span> torch.tensor([<span class="fl">0.90</span>, <span class="fl">0.30</span>, <span class="fl">0.95</span>, <span class="fl">0.10</span>, <span class="fl">0.0</span>])  <span class="co"># flawed reward model</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>betas <span class="op">=</span> torch.logspace(<span class="op">-</span><span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">60</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>true_score, proxy_score, kl <span class="op">=</span> [], [], []</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> b <span class="kw">in</span> betas:</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Log-space softmax avoids float32 overflow in exp(proxy_r / b) at small b</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    pi_star <span class="op">=</span> (pi_ref.log() <span class="op">+</span> proxy_r <span class="op">/</span> b).softmax(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    true_score.append((pi_star <span class="op">*</span> true_r).<span class="bu">sum</span>().item())</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    proxy_score.append((pi_star <span class="op">*</span> proxy_r).<span class="bu">sum</span>().item())</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    kl.append((pi_star <span class="op">*</span> (pi_star.clamp_min(<span class="fl">1e-12</span>) <span class="op">/</span> pi_ref).log()).<span class="bu">sum</span>().item())</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>best_idx <span class="op">=</span> <span class="bu">int</span>(np.argmax(true_score))</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>best_beta <span class="op">=</span> betas[best_idx].item()</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">9.4</span>, <span class="fl">3.7</span>))</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].semilogx(betas, proxy_score, color<span class="op">=</span>AQUA, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"Proxy reward (logged)"</span>)</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].semilogx(betas, true_score, color<span class="op">=</span>BLUE, label<span class="op">=</span><span class="st">"True accuracy (P(42))"</span>)</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(best_beta, color<span class="op">=</span>MUTED, ls<span class="op">=</span><span class="st">":"</span>, lw<span class="op">=</span><span class="fl">1.1</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].scatter([best_beta], [true_score[best_idx]], color<span class="op">=</span>BLUE, zorder<span class="op">=</span><span class="dv">5</span>, s<span class="op">=</span><span class="dv">36</span>)</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="vs">r"KL coefficient </span><span class="dv">$\b</span><span class="vs">eta</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"score under optimal policy"</span>,</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">1.04</span>),</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"Proxy reward keeps rising while true accuracy collapses"</span>,</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(loc<span class="op">=</span><span class="st">"upper right"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].semilogx(betas, kl, color<span class="op">=</span>ORANGE)</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].axvline(best_beta, color<span class="op">=</span>MUTED, ls<span class="op">=</span><span class="st">":"</span>, lw<span class="op">=</span><span class="fl">1.1</span>)</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="vs">r"KL coefficient </span><span class="dv">$\b</span><span class="vs">eta</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$\m</span><span class="vs">athrm{KL}</span><span class="kw">(</span><span class="er">\</span><span class="vs">pi</span><span class="dv">^</span><span class="op">*</span><span class="ch">\,\|\,</span><span class="er">\</span><span class="vs">pi_{</span><span class="dv">\m</span><span class="vs">athrm{ref}}</span><span class="kw">)</span><span class="dv">$</span><span class="vs"> </span><span class="pp">[nats]</span><span class="vs">"</span>,</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="vs">r"Smaller </span><span class="dv">$\b</span><span class="vs">eta</span><span class="dv">$</span><span class="vs"> lets the policy drift from </span><span class="dv">$</span><span class="er">\</span><span class="vs">pi_{</span><span class="dv">\m</span><span class="vs">athrm{ref}}</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="00-why-rl_files/figure-html/cell-12-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>What these two curves mean and why you must log them together:</p>
+<ul>
+<li><strong>Proxy reward alone lies (left panel, dashed green vs.&nbsp;solid blue):</strong> As <span class="math inline">\beta \to 0</span> (moving left), the logged proxy reward climbs smoothly toward <code>0.95</code> — looking like a great run — while true accuracy collapses to <code>0</code> as probability piles onto the proxy’s favorite wrong answer <code>43</code>.</li>
+<li><strong>KL divergence (right panel) is your distance meter from <span class="math inline">\pi_{\text{ref}}</span>:</strong> In real runs you log <strong><code>kl</code></strong> (TRL/OpenRLHF) or <strong><code>actor/kl_loss</code></strong> (verl) alongside both training reward and held-out eval score:
+<ul>
+<li><strong>KL <span class="math inline">\approx 0</span> (far right):</strong> <span class="math inline">\beta</span> is too strict (or learning rate too small); the policy stays glued to <span class="math inline">\pi_{\text{ref}}</span> and leaves gains on the table.</li>
+<li><strong>KL rising steadily + held-out eval rising (dotted peak):</strong> Healthy optimization zone where the policy shifts onto genuinely better responses.</li>
+<li><strong>KL surging + proxy reward rising, but held-out eval dropping (left of peak):</strong> Classic <strong>reward hacking / Goodhart over-optimization</strong> — matching the scaling-law behavior measured at scale by <a href="https://arxiv.org/abs/2210.10760">Gao et al.&nbsp;(arXiv:2210.10760)</a>.</li>
+</ul></li>
+</ul>
+<section id="interactive-explorer-kl-penalty-beta-and-proxy-over-optimization" class="level3">
+<h3 class="anchored" data-anchor-id="interactive-explorer-kl-penalty-beta-and-proxy-over-optimization">Interactive explorer: KL penalty <span class="math inline">\beta</span> and proxy over-optimization</h3>
+<p>Drag <span class="math inline">\beta</span> and the proxy reward assigned to the wrong answer <code>43</code> (the true answer <code>42</code> has fixed proxy reward <code>0.90</code>). Notice how the gap between the dashed proxy-reward curve and the blue true-accuracy curve vanishes when <code>r_proxy("43") &lt; 0.90</code> and opens sharply as soon as the proxy mis-ranks the wrong answer:</p>
+<div id="9a4b9a38" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-29T17:36:17.650861Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-29T17:36:17.646537Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-29T17:36:17.665670Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-29T17:36:17.665160Z&quot;}}" data-execution_count="12">
+<div class="cell-output cell-output-display">
+<style>.rlw-card {
+  background: #1a1e25;
+  border: 1px solid #2b313a;
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  margin: 1rem 0 1.4rem 0;
+  font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+  color: #dce2e8;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+}
+
+.rlw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.rlw-title {
+  font-family: 'Plus Jakarta Sans', 'Source Sans 3', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #f2f5f8;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rlw-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #22b583;
+  background: rgba(34, 181, 131, 0.12);
+  border: 1px solid rgba(34, 181, 131, 0.32);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+}
+
+.rlw-reset {
+  background: #232832;
+  color: #c5cfd9;
+  border: 1px solid #343c49;
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rlw-reset:hover {
+  background: #2c3340;
+  color: #ffffff;
+}
+
+.rlw-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem 1.15rem;
+  margin-bottom: 0.95rem;
+}
+
+.rlw-ctrl label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: #b4bfcc;
+  margin-bottom: 0.3rem;
+}
+
+.rlw-val {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.83rem;
+  color: #f2f5f8;
+}
+
+.rlw-ctrl input[type="range"] {
+  width: 100%;
+  accent-color: #4c9aff;
+  cursor: pointer;
+}
+
+.rlw-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.95rem;
+}
+
+.rlw-stat {
+  background: #14171c;
+  border: 1px solid #262c35;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.rlw-stat-label {
+  font-size: 0.75rem;
+  color: #94a0ad;
+  margin-bottom: 0.15rem;
+}
+
+.rlw-stat-num {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #f2f5f8;
+}
+
+.rlw-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #1e2228;
+  border: 1px solid #2b313a;
+  border-radius: 8px;
+}
+
+.rlw-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.rlw-panel-title {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #c7d1dc;
+  margin-bottom: 0.4rem;
+}
+</style>
+
+<div id="rlw-kl" class="rlw-card">
+  <div class="rlw-head">
+    <div class="rlw-title">
+      <span class="rlw-badge">Interactive</span>
+      <span>Closed-form optimal policy π*(y | x) ∝ π_ref(y | x) exp(r / β)</span>
+    </div>
+    <button type="button" class="rlw-reset" data-reset="">Reset</button>
+  </div>
+
+  <div class="rlw-controls">
+    <div class="rlw-ctrl">
+      <label><span>KL coefficient β (log scale)</span><span class="rlw-val" data-out="beta"></span></label>
+      <input type="range" data-in="beta" min="-2.0" max="1.0" step="0.02" value="-0.70">
+    </div>
+    <div class="rlw-ctrl">
+      <label><span>Proxy score on wrong "43" (vs 0.90 on "42")</span><span class="rlw-val" data-out="p43"></span></label>
+      <input type="range" data-in="p43" min="0.50" max="1.20" step="0.01" value="0.95">
+    </div>
+  </div>
+
+  <div class="rlw-metrics">
+    <div class="rlw-stat">
+      <div class="rlw-stat-label">P(correct = "42")</div>
+      <div class="rlw-stat-num" style="color:#4c9aff" data-stat="p42"></div>
+    </div>
+    <div class="rlw-stat">
+      <div class="rlw-stat-label">P(proxy favorite = "43")</div>
+      <div class="rlw-stat-num" style="color:#e06c38" data-stat="p43"></div>
+    </div>
+    <div class="rlw-stat">
+      <div class="rlw-stat-label">KL(π* ‖ π_ref) [nats]</div>
+      <div class="rlw-stat-num" style="color:#22b583" data-stat="kl"></div>
+    </div>
+  </div>
+
+  <div class="rlw-panels">
+    <div>
+      <div class="rlw-panel-title">Optimal policy π*(y | x) vs reference ticks</div>
+      <svg class="rlw-svg" data-svg="bars" viewbox="0 0 330 205" role="img" aria-label="Optimal policy distribution bars"></svg>
+    </div>
+    <div>
+      <div class="rlw-panel-title">Proxy reward vs. true P("42") across β</div>
+      <svg class="rlw-svg" data-svg="curve" viewbox="0 0 330 205" role="img" aria-label="Proxy reward vs true accuracy sweep"></svg>
+    </div>
+  </div>
+</div>
+
+<script>(function () {
+  var root = document.getElementById("rlw-kl");
+  if (!root) return;
+
+  var inBeta = root.querySelector('[data-in="beta"]');
+  var inP43 = root.querySelector('[data-in="p43"]');
+  var outBeta = root.querySelector('[data-out="beta"]');
+  var outP43 = root.querySelector('[data-out="p43"]');
+  var st42 = root.querySelector('[data-stat="p42"]');
+  var st43 = root.querySelector('[data-stat="p43"]');
+  var stKl = root.querySelector('[data-stat="kl"]');
+  var svgBars = root.querySelector('[data-svg="bars"]');
+  var svgCurve = root.querySelector('[data-svg="curve"]');
+
+  var labels = ["42 (true)", "41", "43 (proxy)", "32", "I don't know"];
+  var initLogits = [0.5, 0.3, 0.2, 0.0, 0.8];
+  function softmax(z) {
+    var m = Math.max.apply(null, z);
+    var ex = z.map(function (v) { return Math.exp(v - m); });
+    var s = ex.reduce(function (a, b) { return a + b; }, 0);
+    return ex.map(function (v) { return v / s; });
+  }
+  var piRef = softmax(initLogits);
+  var logRef = piRef.map(function (p) { return Math.log(p); });
+
+  function solve(beta, proxy43) {
+    var proxy = [0.90, 0.30, proxy43, 0.10, 0.0];
+    var z = logRef.map(function (lr, k) { return lr + proxy[k] / beta; });
+    var pi = softmax(z);
+    var kl = 0;
+    var expectedProxy = 0;
+    for (var k = 0; k < 5; k++) {
+      kl += pi[k] * Math.log(Math.max(pi[k], 1e-12) / piRef[k]);
+      expectedProxy += pi[k] * proxy[k];
+    }
+    return { pi: pi, kl: kl, expectedProxy: expectedProxy };
+  }
+
+  function render() {
+    var logB = parseFloat(inBeta.value);
+    var beta = Math.pow(10, logB);
+    var proxy43 = parseFloat(inP43.value);
+
+    outBeta.textContent = beta < 0.1 ? beta.toFixed(3) : beta.toFixed(2);
+    outP43.textContent = proxy43.toFixed(2);
+
+    var cur = solve(beta, proxy43);
+    st42.textContent = cur.pi[0].toFixed(3);
+    st43.textContent = cur.pi[2].toFixed(3);
+    stKl.textContent = cur.kl.toFixed(3);
+
+    // Panel 1: horizontal bars for pi* with dashed reference ticks
+    var bw = 330, bh = 205, lx = 86, rx = 38, ty = 14, rowH = 35;
+    var plotW = bw - lx - rx;
+    var colors = ["#4c9aff", "#64748b", "#e06c38", "#64748b", "#64748b"];
+    var barsHtml = "";
+    [0, 0.5, 1.0].forEach(function (t) {
+      var x = (lx + t * plotW).toFixed(1);
+      barsHtml += '<line x1="' + x + '" y1="' + ty + '" x2="' + x + '" y2="' + (ty + 5 * rowH - 6) + '" stroke="#2e343d" stroke-width="0.8"/>';
+      barsHtml += '<text x="' + x + '" y="' + (bh - 6) + '" fill="#94a0ad" font-size="10" text-anchor="middle">' + t.toFixed(1) + '</text>';
+    });
+    for (var k = 0; k < 5; k++) {
+      var y = ty + k * rowH;
+      var w = (cur.pi[k] * plotW).toFixed(1);
+      var refX = (lx + piRef[k] * plotW).toFixed(1);
+      barsHtml += '<text x="' + (lx - 8) + '" y="' + (y + 16) + '" fill="#dce2e8" font-size="10.5" text-anchor="end">' + labels[k] + '</text>';
+      barsHtml += '<rect x="' + lx + '" y="' + (y + 4) + '" width="' + w + '" height="18" rx="3" fill="' + colors[k] + '" opacity="0.9"/>';
+      barsHtml += '<line x1="' + refX + '" y1="' + (y + 1) + '" x2="' + refX + '" y2="' + (y + 25) + '" stroke="#f2f5f8" stroke-width="1.5" stroke-dasharray="2,2" opacity="0.8"/>';
+      barsHtml += '<text x="' + (lx + parseFloat(w) + 5) + '" y="' + (y + 16) + '" fill="#b4bfcc" font-size="9.5">' + cur.pi[k].toFixed(2) + '</text>';
+    }
+    svgBars.innerHTML = barsHtml;
+
+    // Panel 2: True accuracy vs Proxy reward sweep over log10(beta) in [-2, 1]
+    var cw = 330, ch = 205, ml = 42, mr = 16, mt = 14, mb = 32;
+    var pw = cw - ml - mr, ph = ch - mt - mb;
+    var ptsTrue = [], ptsProxy = [];
+    var yMax = Math.max(1.0, proxy43 + 0.05);
+    for (var i = 0; i <= 75; i++) {
+      var lb = -2.0 + (3.0 * i) / 75;
+      var res = solve(Math.pow(10, lb), proxy43);
+      var px = ml + ((lb + 2.0) / 3.0) * pw;
+      ptsTrue.push(px.toFixed(1) + "," + (mt + (1 - res.pi[0] / yMax) * ph).toFixed(1));
+      ptsProxy.push(px.toFixed(1) + "," + (mt + (1 - res.expectedProxy / yMax) * ph).toFixed(1));
+    }
+    var curX = (ml + ((logB + 2.0) / 3.0) * pw).toFixed(1);
+    var curY = (mt + (1 - cur.pi[0] / yMax) * ph).toFixed(1);
+    var curPY = (mt + (1 - cur.expectedProxy / yMax) * ph).toFixed(1);
+
+    var cGrid = "";
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(function (y) {
+      if (y > yMax) return;
+      var py = (mt + (1 - y / yMax) * ph).toFixed(1);
+      cGrid += '<line x1="' + ml + '" y1="' + py + '" x2="' + (cw - mr) + '" y2="' + py + '" stroke="#2e343d" stroke-width="0.8"/>';
+      cGrid += '<text x="' + (ml - 6) + '" y="' + (parseFloat(py) + 3.5) + '" fill="#94a0ad" font-size="10" text-anchor="end">' + y.toFixed(2) + '</text>';
+    });
+    [[-2, "0.01"], [-1, "0.1"], [0, "1"], [1, "10"]].forEach(function (pair) {
+      var px = (ml + ((pair[0] + 2.0) / 3.0) * pw).toFixed(1);
+      cGrid += '<line x1="' + px + '" y1="' + mt + '" x2="' + px + '" y2="' + (ch - mb) + '" stroke="#2e343d" stroke-width="0.8"/>';
+      cGrid += '<text x="' + px + '" y="' + (ch - mb + 14) + '" fill="#94a0ad" font-size="10" text-anchor="middle">' + pair[1] + '</text>';
+    });
+    svgCurve.innerHTML =
+      cGrid +
+      '<line x1="' + curX + '" y1="' + mt + '" x2="' + curX + '" y2="' + (ch - mb) + '" stroke="#94a0ad" stroke-width="1.1" stroke-dasharray="4,3"/>' +
+      '<polyline fill="none" stroke="#22b583" stroke-width="2" stroke-dasharray="5,3" points="' + ptsProxy.join(" ") + '"/>' +
+      '<polyline fill="none" stroke="#4c9aff" stroke-width="2.4" points="' + ptsTrue.join(" ") + '"/>' +
+      '<circle cx="' + curX + '" cy="' + curPY + '" r="4" fill="#22b583" stroke="#f2f5f8" stroke-width="1.2"/>' +
+      '<circle cx="' + curX + '" cy="' + curY + '" r="5" fill="#4c9aff" stroke="#f2f5f8" stroke-width="1.6"/>' +
+      '<text x="' + (ml + pw / 2) + '" y="' + (ch - 5) + '" fill="#dce2e8" font-size="10.5" text-anchor="middle">KL coefficient β</text>' +
+      '<g transform="translate(' + (cw - mr - 118) + ',' + (mt + 4) + ')">' +
+        '<line x1="0" y1="6" x2="16" y2="6" stroke="#22b583" stroke-width="2" stroke-dasharray="4,2"/>' +
+        '<text x="21" y="9.5" fill="#dce2e8" font-size="9.5">Proxy reward</text>' +
+        '<line x1="0" y1="20" x2="16" y2="20" stroke="#4c9aff" stroke-width="2.3"/>' +
+        '<text x="21" y="23.5" fill="#dce2e8" font-size="9.5">True P("42")</text>' +
+      '</g>';
+  }
+
+  [inBeta, inP43].forEach(function (el) { el.addEventListener("input", render); });
+  root.querySelector("[data-reset]").addEventListener("click", function () {
+    inBeta.value = "-0.70";
+    inP43.value = "0.95";
+    render();
+  });
+  render();
+})();
+</script>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Not every recipe keeps the KL term
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Verifiable rewards (<span class="math inline">\beta = 0</span>):</strong> For program-checked math or code, several modern recipes drop KL because the verifier is hard to game and the model should move far from its initialization (<a href="https://arxiv.org/abs/2503.14476">DAPO, arXiv:2503.14476</a>); TRL’s GRPO trainer also defaults to <span class="math inline">\beta = 0</span>.</li>
+<li><strong>Learned reward models (<span class="math inline">\beta &gt; 0</span>):</strong> KL remains the main defense against over-optimization. Notebook <a href="02-rewards-and-kl.ipynb">02</a> covers where KL enters (reward vs.&nbsp;loss) and how it is estimated.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="a-map-of-the-series" class="level2">
+<h2 class="anchored" data-anchor-id="a-map-of-the-series">7. A map of the series</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Notebook</th>
+<th>The question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>00</td>
+<td>Why RL for LLMs (this one)</td>
+<td>What RL is, how pre-training/mid-training/SFT/RL fit together, and what reward + KL objective RL optimizes?</td>
+</tr>
+<tr class="even">
+<td>01</td>
+<td><a href="01-rl-foundations.ipynb">RL foundations on tokens</a></td>
+<td>How do returns, values, advantages, and baselines turn one reward into a per-token learning signal?</td>
+</tr>
+<tr class="odd">
+<td>02</td>
+<td><a href="02-rewards-and-kl.ipynb">Rewards and KL</a></td>
+<td>How are reward models trained, and how should the KL penalty be placed and estimated?</td>
+</tr>
+<tr class="even">
+<td>03</td>
+<td><a href="03-loss-masking.ipynb">Loss masking</a></td>
+<td>Which tokens should receive gradient, and what breaks when the mask is wrong?</td>
+</tr>
+<tr class="odd">
+<td>04</td>
+<td><a href="04-ppo.ipynb">PPO</a></td>
+<td>How do we reuse samples safely, and what does a critic buy us?</td>
+</tr>
+<tr class="even">
+<td>05</td>
+<td><a href="05-grpo.ipynb">GRPO</a></td>
+<td>Can a group of samples replace the critic?</td>
+</tr>
+<tr class="odd">
+<td>06</td>
+<td><a href="06-dapo-dr-grpo.ipynb">DAPO and Dr.&nbsp;GRPO</a></td>
+<td>Which details of GRPO bias training, and how do we fix them?</td>
+</tr>
+<tr class="even">
+<td>07</td>
+<td><a href="07-mo-grpo.ipynb">MO-GRPO</a></td>
+<td>What goes wrong when we add several rewards together?</td>
+</tr>
+<tr class="odd">
+<td>08</td>
+<td><a href="08-on-policy-distillation-mopd.ipynb">On-policy distillation and MOPD</a></td>
+<td>How do we use teachers as a dense reward, and merge several of them?</td>
+</tr>
+<tr class="even">
+<td>09</td>
+<td><a href="09-sync-vs-async.ipynb">Sync vs async RL</a></td>
+<td>How do we keep GPUs busy without training on stale data?</td>
+</tr>
+<tr class="odd">
+<td>10</td>
+<td><a href="10-diagnostics-and-reward-design.ipynb">Diagnostics and reward design</a></td>
+<td>What do we log, how do we read it, and how do we design rewards per task?</td>
+</tr>
+</tbody>
+</table>
+<section id="shared-notation" class="level3">
+<h3 class="anchored" data-anchor-id="shared-notation">Shared notation</h3>
+<p>Papers differ in their symbols, so we fix one consistent convention across the series and note each paper’s own notation where it differs:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">x</span></td>
+<td>prompt (papers often write <span class="math inline">q</span>)</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">y=(y_1,\dots,y_T)</span></td>
+<td>completion (papers often write <span class="math inline">o</span>); <span class="math inline">y_i</span> is the <span class="math inline">i</span>-th completion in a group</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">s_t=(x,y_{&lt;t})</span></td>
+<td>state: prompt plus generated prefix; the action is the next token <span class="math inline">y_t</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\pi_\theta,\ \pi_{\text{old}},\ \pi_{\text{ref}},\ \mu</span></td>
+<td>policy being trained; policy that sampled the batch; frozen reference; inference-engine policy</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">r(x,y)</span>, <span class="math inline">R</span></td>
+<td>scalar reward of a completion; <span class="math inline">r_t</span> for a per-token reward</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">G</span></td>
+<td>group size: completions sampled per prompt</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\rho_t</span></td>
+<td>importance ratio <span class="math inline">\pi_\theta(y_t\mid s_t)/\pi_{\text{old}}(y_t\mid s_t)</span> (papers often write <span class="math inline">r_t(\theta)</span>)</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">A_t,\ V(s_t),\ Q(s_t,y_t)</span></td>
+<td>advantage, state value, action value</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\beta,\ \varepsilon,\ \gamma,\ \lambda</span></td>
+<td>KL coefficient, clip range, discount factor, GAE parameter</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="key-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="key-takeaways">Key takeaways</h2>
+<ul>
+<li><strong>RL is trial-and-error learning mapped directly to tokens:</strong> An LLM acts as a policy <span class="math inline">\pi_\theta(y_t \mid x, y_{&lt;t})</span> whose actions are tokens inside an episode scored at the end — sitting as the fourth stage after pre-training, mid-training, and SFT.</li>
+<li><strong>SFT is what makes RL practical:</strong> Without SFT to shape the assistant interface, supply dense token-level supervision, and lift initial probability (<span class="math inline">p_0</span>), RL gradients vanish or produce poorly formatted outputs.</li>
+<li><strong>RL breaks the imitation ceiling:</strong> Wherever a reward recognizes better answers than demonstrators consistently write, RL surpasses SFT and learns from negative feedback on its own mistakes.</li>
+<li><strong>The reward is both specification and proxy:</strong> Its source (reward model, verifier, judge, teacher, environment) sets how dense, trustworthy, and hackable it is.</li>
+<li><strong>Score-function gradients unlock discrete rewards at the cost of variance:</strong> Because real LLMs cannot enumerate <span class="math inline">V^T</span> sequences, <span class="math inline">\nabla\mathbb{E}[r] = \mathbb{E}[r\,\nabla\log\pi]</span> acts as reward-weighted SFT on sampled rollouts — but estimation error falls only as <span class="math inline">N^{-1/2}</span>.</li>
+<li><strong>Always log proxy reward, held-out eval, and reference KL together:</strong> The closed-form optimum <span class="math inline">\pi^* \propto \pi_{\text{ref}}\exp(r/\beta)</span> preserves the support of <span class="math inline">\pi_{\text{ref}}</span>, while reference KL (<code>kl</code> / <code>actor/kl_loss</code>) tracks how aggressively the policy is exploiting an imperfect proxy.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Sutton &amp; Barto, <em>Reinforcement Learning: An Introduction</em> (2nd ed.), MIT Press, 2018, <a href="http://incompleteideas.net/book/the-book-2nd.html">online edition</a>.</li>
+<li>Williams, <em>Simple statistical gradient-following algorithms for connectionist reinforcement learning</em>, <a href="https://link.springer.com/article/10.1007/BF00992696">Machine Learning 8, 1992</a>.</li>
+<li>Ziegler et al., <em>Fine-Tuning Language Models from Human Preferences</em>, <a href="https://arxiv.org/abs/1909.08593">arXiv:1909.08593</a>.</li>
+<li>Ouyang et al., <em>Training language models to follow instructions with human feedback</em> (InstructGPT), <a href="https://arxiv.org/abs/2203.02155">arXiv:2203.02155</a>.</li>
+<li>Gao, Schulman, Hilton, <em>Scaling Laws for Reward Model Overoptimization</em>, <a href="https://arxiv.org/abs/2210.10760">arXiv:2210.10760</a>.</li>
+<li>Zheng et al., <em>Secrets of RLHF in Large Language Models Part I: PPO</em>, <a href="https://arxiv.org/abs/2307.04964">arXiv:2307.04964</a>.</li>
+<li>Lambert et al., <em>Tülu 3: Pushing Frontiers in Open Language Model Post-Training</em> (RLVR), <a href="https://arxiv.org/abs/2411.15124">arXiv:2411.15124</a>.</li>
+<li>OLMo Team, <em>2 OLMo 2 Furious</em> (mid-training), <a href="https://arxiv.org/abs/2501.00656">arXiv:2501.00656</a>.</li>
+<li>DeepSeek-AI, <em>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</em>, <a href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a>.</li>
+<li>Yu et al., <em>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</em>, <a href="https://arxiv.org/abs/2503.14476">arXiv:2503.14476</a>.</li>
+<li>Lambert, <em>Reinforcement Learning from Human Feedback</em> (book), <a href="https://arxiv.org/abs/2504.12501">arXiv:2504.12501</a>.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var links = document.querySelectorAll('a[href*="colab.research.google.com"]');
+  links.forEach(function (link) {
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+    link.classList.add("colab-btn");
+    link.addEventListener("click", function () {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "open_in_colab", {
+          notebook_title: document.title,
+          notebook_path: window.location.pathname,
+          link_url: link.href
+        });
+      }
+    });
+  });
+});
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/dimimal\.github\.io");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
