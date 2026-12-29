@@ -1,28 +1,30 @@
 ---
 title: "Publications"
-description: "Academic publications and research papers by Dimitrios Mallios on deep learning, computer vision, medical imaging, and vehicle damage assessment."
+description: "Academic publications and research papers by Dimitrios Mallios on vision-language models, multimodal document understanding, computer vision, medical imaging, and deep learning."
 ---
 
-# Publications
+For the most up-to-date list of publications and citation metrics, see my [Google Scholar profile](https://scholar.google.com/citations?user=0-RaorMAAAAJ&hl=en).
 
 ## Journal Articles and Conference Papers
 
-1. **Vehicle Damage Severity Estimation for Insurance Operations Using In-the-Wild Mobile Images**  
-   D. Mallios, Li Xiaofei, N. McLaughlin, J. Martinez Del Rincon, C. Galbraith, R. Garland  
-   *IEEE Access, vol. 11, pp. 78644-78655, 2023*  
-   [View Publication](https://ieeexplore.ieee.org/abstract/document/10194904/) | 
-   [PDF](https://ieeexplore.ieee.org/iel7/6287639/6514899/10194904.pdf)
+1. **DocSLM: A Small Vision-Language Model for Long Multimodal Document Understanding**  
+   Tanveer Hannan, **Dimitrios Mallios**, Parth Pathak, Faegheh Sardari, Thomas Seidl, Gedas Bertasius, Mohsen Fayyaz, Sunando Sengupta  
+   *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) – Findings Track*, pp. 9338–9347, 2026  
+   [DOI](https://doi.org/10.1109/CVPRF71909.2026.00895) | [arXiv](https://arxiv.org/abs/2511.11313) | [PDF](https://arxiv.org/pdf/2511.11313) | [Google Scholar](https://scholar.google.com/citations?view_op=view_citation&hl=en&user=0-RaorMAAAAJ&citation_for_view=0-RaorMAAAAJ:9yKSN-GCB0IC)
 
-2. **Deep Rectum Segmentation for Image Guided Radiation Therapy with Synthetic Data**  
-   D. Mallios, X. Cai  
-   *29th European Signal Processing Conference (EUSIPCO), pp. 975-979, 2021*  
-   [View Publication](https://ieeexplore.ieee.org/abstract/document/9616115/) |
-   [PDF](https://eurasip.org/Proceedings/Eusipco/Eusipco2021/pdfs/0000975.pdf)
-   *Journal of Imaging, 2020*  
-   [View on Google Scholar](https://scholar.google.com/citations?view_op=view_citation&hl=en&user=0-RaorMAAAAJ&citation_for_view=0-RaorMAAAAJ:9yKSN-GCB0IC)
+2. **Vehicle Damage Severity Estimation for Insurance Operations Using In-The-Wild Mobile Images**  
+   **Dimitrios Mallios**, Li Xiaofei, Niall McLaughlin, Jesus Martinez Del Rincon, Clare Galbraith, Rory Garland  
+   *IEEE Access*, vol. 11, pp. 78644–78655, 2023  
+   [DOI](https://doi.org/10.1109/ACCESS.2023.3299223) | [IEEE Xplore](https://ieeexplore.ieee.org/document/10194904) | [Google Scholar](https://scholar.google.com/citations?view_op=view_citation&hl=en&user=0-RaorMAAAAJ&citation_for_view=0-RaorMAAAAJ:u-x6o8ySG0sC)
 
-3. **BREAST CANCER PN STAGING WITH DEEP LEARNING**
-    Ioannis Pateras Agrogiannis, Konstantinos Evangelou et al.
-    [PDF](https://www.researchgate.net/profile/Miles-Howe-2/publication/335602947_Breast_Cancer_pN_Staging_with_Deep_Learning/links/5d6f918392851cacdb1f1493/Breast-Cancer-pN-Staging-with-Deep-Learning.pdf)
-    
-    [View on Google Scholar](https://scholar.google.com/citations?view_op=view_citation&hl=en&user=0-RaorMAAAAJ&citation_for_view=0-RaorMAAAAJ:d1gkVwhDpl0C)
+3. **Deep Rectum Segmentation for Image Guided Radiation Therapy with Synthetic Data**  
+   **Dimitrios Mallios**, Xiaohao Cai  
+   *29th European Signal Processing Conference (EUSIPCO)*, pp. 975–979, 2021  
+   [DOI](https://doi.org/10.23919/EUSIPCO54536.2021.9616115) | [PDF](https://eurasip.org/Proceedings/Eusipco/Eusipco2021/pdfs/0000975.pdf) | [Google Scholar](https://scholar.google.com/citations?view_op=view_citation&hl=en&user=0-RaorMAAAAJ&citation_for_view=0-RaorMAAAAJ:u5HHmVD_uO8C)
+
+## Preprints and Technical Reports
+
+1. **Breast Cancer pN Staging with Deep Learning**  
+   Ilias Vasileiou, Fotios Tagkalakis, Argiris Diamandis, Evangelos Mitsianis, Evangelos Mavropoulos, **Dimitrios Mallios**, G. Agrogiannis, I. Pateras, K. Evangelou, L. Joseph, M. Howe, A. Chaturvedi, J. Rogan, P. Townsend, V. Gorgoulis, K. Vougas  
+   *Preprint / Technical Report*, 2019  
+   [Semantic Scholar](https://www.semanticscholar.org/paper/CorpusID:212723949) | [PDF (ResearchGate)](https://www.researchgate.net/profile/Miles-Howe-2/publication/335602947_Breast_Cancer_pN_Staging_with_Deep_Learning/links/5d6f918392851cacdb1f1493/Breast-Cancer-pN-Staging-with-Deep-Learning.pdf) | [Google Scholar](https://scholar.google.com/citations?view_op=view_citation&hl=en&user=0-RaorMAAAAJ&citation_for_view=0-RaorMAAAAJ:d1gkVwhDpl0C)
