@@ -21,9 +21,9 @@ page-layout: full
 ::: {.about-bio}
 Hi, I’m Dimitrios, and this is my personal space.
 
-I’m an Applied Scientist with a background in Computer Engineering (MEng) and Artificial Intelligence (MSc). My focus is on training models — LLMs, VLMs, and agents — and using agentic recursive self-improvement (RSI) to optimize everything end to end. Across industry and academia, I’ve also worked across computer vision, model compression, and autonomous AI systems.
+I’m an Applied Scientist with a background in Computer Engineering (MEng) and Artificial Intelligence (MSc). My focus is on training models (LLMs, VLMs, and agents) and using agentic recursive self-improvement (RSI) to optimize everything end to end. I have also worked on model compression and quantization to run models optimally on NPUs.
 
-What excites me most is incubating new ideas and shaping them into real products. Along the way, I’ve published several research papers and contributed to open-source projects.
+What excites me most is incubating new products that deliver a better user experience, turning early ideas into real systems. Along the way, I’ve published several research papers and contributed to open-source projects.
 
 At the moment I work at Applied Sciences Group in Microsoft re-shaping the windows platform bringing to users the AI they need to be productive.
 
