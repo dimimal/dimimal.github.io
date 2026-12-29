@@ -1,0 +1,19 @@
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var links = document.querySelectorAll('a[href*="colab.research.google.com"]');
+  links.forEach(function (link) {
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+    link.classList.add("colab-btn");
+    link.addEventListener("click", function () {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "open_in_colab", {
+          notebook_title: document.title,
+          notebook_path: window.location.pathname,
+          link_url: link.href
+        });
+      }
+    });
+  });
+});
+</script>

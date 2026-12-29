@@ -1,0 +1,134 @@
+.rlw-card {
+  background: #1a1e25;
+  border: 1px solid #2b313a;
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  margin: 1rem 0 1.4rem 0;
+  font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+  color: #dce2e8;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+}
+
+.rlw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.rlw-title {
+  font-family: 'Plus Jakarta Sans', 'Source Sans 3', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #f2f5f8;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rlw-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #22b583;
+  background: rgba(34, 181, 131, 0.12);
+  border: 1px solid rgba(34, 181, 131, 0.32);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+}
+
+.rlw-reset {
+  background: #232832;
+  color: #c5cfd9;
+  border: 1px solid #343c49;
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rlw-reset:hover {
+  background: #2c3340;
+  color: #ffffff;
+}
+
+.rlw-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem 1.15rem;
+  margin-bottom: 0.95rem;
+}
+
+.rlw-ctrl label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: #b4bfcc;
+  margin-bottom: 0.3rem;
+}
+
+.rlw-val {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.83rem;
+  color: #f2f5f8;
+}
+
+.rlw-ctrl input[type="range"] {
+  width: 100%;
+  accent-color: #4c9aff;
+  cursor: pointer;
+}
+
+.rlw-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.95rem;
+}
+
+.rlw-stat {
+  background: #14171c;
+  border: 1px solid #262c35;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.rlw-stat-label {
+  font-size: 0.75rem;
+  color: #94a0ad;
+  margin-bottom: 0.15rem;
+}
+
+.rlw-stat-num {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #f2f5f8;
+}
+
+.rlw-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #1e2228;
+  border: 1px solid #2b313a;
+  border-radius: 8px;
+}
+
+.rlw-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.rlw-panel-title {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #c7d1dc;
+  margin-bottom: 0.4rem;
+}

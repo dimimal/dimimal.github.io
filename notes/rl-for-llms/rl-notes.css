@@ -1,0 +1,451 @@
+/* Editorial typography and layout for the "RL for LLMs" notebook series */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
+:root {
+  --rl-bg: #14171c;
+  --rl-surface: #1e2228;
+  --rl-surface-alt: #191d23;
+  --rl-border: #2b313a;
+  --rl-border-subtle: #232831;
+  --rl-ink: #dce2e8;
+  --rl-ink-strong: #f2f5f8;
+  --rl-muted: #94a0ad;
+  --rl-accent: #5ea8ff;
+  --rl-accent-hover: #8cc4ff;
+  --rl-teal: #22b583;
+  --rl-font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --rl-font-heading: 'Plus Jakarta Sans', 'Source Sans 3', system-ui, sans-serif;
+  --rl-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+/* Base typography & page surface */
+body {
+  background-color: var(--rl-bg);
+  color: var(--rl-ink);
+  font-family: var(--rl-font-body);
+  font-size: 1.075rem;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+p, li, td, th {
+  color: var(--rl-ink);
+}
+
+span {
+  color: inherit;
+}
+
+strong, b {
+  color: var(--rl-ink-strong);
+  font-weight: 600;
+}
+
+/* Remove Bootswatch Slate's text-shadow across headings and UI */
+h1, h2, h3, h4, h5, h6,
+.navbar, .navbar a, .quarto-title-banner, .callout-title {
+  text-shadow: none !important;
+}
+
+/* Headings */
+h1, h2, h3, h4, .title {
+  font-family: var(--rl-font-heading);
+  color: var(--rl-ink-strong);
+  letter-spacing: -0.02em;
+}
+
+#quarto-document-content h2 {
+  font-size: 1.48rem;
+  font-weight: 700;
+  margin-top: 2.6rem;
+  margin-bottom: 1.05rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--rl-border);
+  color: var(--rl-ink-strong);
+}
+
+#quarto-document-content h3 {
+  font-size: 1.16rem;
+  font-weight: 600;
+  margin-top: 1.85rem;
+  margin-bottom: 0.65rem;
+  color: #e4eaf0;
+}
+
+/* Remove boxed card wrapper around markdown sections from global styles.css */
+#quarto-document-content section {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 2.1rem;
+}
+
+/* Paragraph & list rhythm */
+#quarto-document-content p {
+  margin-bottom: 1.05rem;
+}
+
+#quarto-document-content ul,
+#quarto-document-content ol {
+  margin-top: 0.4rem;
+  margin-bottom: 1.2rem;
+  padding-left: 1.45rem;
+}
+
+#quarto-document-content li {
+  margin-bottom: 0.48rem;
+}
+
+#quarto-document-content li > p {
+  margin-bottom: 0.4rem;
+}
+
+/* Links */
+#quarto-document-content a {
+  color: var(--rl-accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(94, 168, 255, 0.3);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+#quarto-document-content a:hover {
+  color: var(--rl-accent-hover);
+  border-bottom-color: var(--rl-accent-hover);
+}
+
+/* Top series navigation strip (only when containing the Colab button) */
+#quarto-document-content > p:first-of-type:has(a[href*="colab.research.google.com"]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: var(--rl-surface-alt);
+  border: 1px solid var(--rl-border);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  font-size: 0.94rem;
+  color: var(--rl-muted);
+  margin-bottom: 1.65rem;
+}
+
+/* Styled "Open in Colab" button */
+#quarto-document-content a[href*="colab.research.google.com"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: #ffffff !important;
+  font-family: var(--rl-font-heading);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 0.36rem 0.85rem;
+  border-radius: 999px;
+  border: none !important;
+  box-shadow: 0 2px 10px rgba(234, 88, 12, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+#quarto-document-content a[href*="colab.research.google.com"]::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 7.5a4.5 4.5 0 1 0 0 9c2.5 0 4.2-2.2 5.5-4.5 1.3-2.3 3-4.5 5.5-4.5a4.5 4.5 0 1 1 0 9c-2.5 0-4.2-2.2-5.5-4.5-1.3-2.3-3-4.5-5.5-4.5z'/%3E%3C/svg%3E");
+}
+
+#quarto-document-content a[href*="colab.research.google.com"]:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(234, 88, 12, 0.42);
+  filter: brightness(1.06);
+  color: #ffffff !important;
+}
+
+/* Title banner */
+.quarto-title-banner {
+  background: linear-gradient(180deg, #1b212c 0%, #161a22 100%) !important;
+  border-bottom: 1px solid var(--rl-border);
+  padding-top: 2.4rem;
+  padding-bottom: 2.1rem;
+}
+
+.quarto-title-banner .title {
+  font-size: 2.15rem;
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--rl-ink-strong);
+  margin-bottom: 0.6rem;
+}
+
+.quarto-title-banner .description p {
+  font-size: 1.06rem;
+  line-height: 1.55;
+  color: #b4bfcc;
+  max-width: 68ch;
+  margin-bottom: 0.9rem;
+}
+
+.quarto-title .quarto-categories .quarto-category {
+  font-family: var(--rl-font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  background: rgba(94, 168, 255, 0.1);
+  border: 1px solid rgba(94, 168, 255, 0.28);
+  color: #a8ceff;
+  border-radius: 999px;
+  padding: 0.22rem 0.7rem;
+  opacity: 1;
+}
+
+.quarto-title-meta {
+  border-bottom: 1px solid var(--rl-border-subtle);
+  padding-bottom: 1rem;
+  margin-bottom: 1.6rem;
+}
+
+.quarto-title-meta-heading {
+  font-family: var(--rl-font-heading);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--rl-muted);
+}
+
+.quarto-title-meta-contents {
+  font-size: 0.95rem;
+  color: var(--rl-ink);
+}
+
+/* Navbar font alignment */
+.navbar {
+  font-family: var(--rl-font-heading);
+}
+
+/* Code & monospace */
+code, pre, kbd, samp {
+  font-family: var(--rl-font-mono) !important;
+}
+
+:not(pre) > code {
+  font-size: 0.84em;
+  background: #20252f;
+  color: #d6e1ed;
+  padding: 0.14em 0.42em;
+  border-radius: 5px;
+  border: 1px solid #2d3440;
+}
+
+div.sourceCode {
+  background: var(--rl-surface-alt) !important;
+  border: 1px solid var(--rl-border);
+  border-radius: 10px;
+  margin: 1.25rem 0 1rem 0;
+  overflow: hidden;
+}
+
+pre.sourceCode {
+  background: transparent !important;
+  padding: 1rem 1.15rem !important;
+  margin: 0 !important;
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+/* Code-fold toggle styling */
+details.code-fold {
+  margin: 0.8rem 0 1.25rem 0;
+}
+
+details.code-fold > summary {
+  font-family: var(--rl-font-heading);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--rl-muted);
+  background: var(--rl-surface-alt);
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+details.code-fold > summary:hover {
+  color: var(--rl-ink-strong);
+  border-color: #3d4654;
+}
+
+/* Crisp non-italic code comments */
+code span.co {
+  color: #7c8999 !important;
+  font-style: normal !important;
+}
+
+/* Cell stdout output */
+.cell-output-stdout pre {
+  background: #171b21;
+  border: 1px solid var(--rl-border-subtle);
+  border-left: 3px solid var(--rl-accent);
+  border-radius: 0 8px 8px 0;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0 1.25rem 0;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: #c8d3df;
+}
+
+/* Subtle dark scrollbars */
+pre::-webkit-scrollbar,
+.katex-display::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+pre::-webkit-scrollbar-track,
+.katex-display::-webkit-scrollbar-track {
+  background: #171b21;
+}
+
+pre::-webkit-scrollbar-thumb,
+.katex-display::-webkit-scrollbar-thumb {
+  background: #363e4a;
+  border-radius: 4px;
+}
+
+/* Tables */
+#quarto-document-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.35rem 0 1.6rem 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  background: var(--rl-surface-alt);
+  border: 1px solid var(--rl-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#quarto-document-content thead th {
+  font-family: var(--rl-font-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--rl-ink-strong);
+  background: #202630;
+  border-bottom: 1.5px solid #353e4b;
+  padding: 0.78rem 0.95rem;
+  text-align: left;
+}
+
+#quarto-document-content tbody td {
+  padding: 0.72rem 0.95rem;
+  border-bottom: 1px solid var(--rl-border-subtle);
+  vertical-align: top;
+  color: var(--rl-ink);
+}
+
+#quarto-document-content tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#quarto-document-content tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* Callouts */
+.callout {
+  background: #1a1f27 !important;
+  border: 1px solid var(--rl-border) !important;
+  border-left-width: 3.5px !important;
+  border-radius: 10px !important;
+  margin: 1.45rem 0 !important;
+  padding: 0.15rem 0 !important;
+}
+
+.callout.callout-style-default .callout-header,
+.callout.callout-style-simple .callout-header {
+  background: transparent !important;
+  font-family: var(--rl-font-heading);
+  font-weight: 600;
+  color: var(--rl-ink-strong);
+  padding: 0.75rem 1.1rem 0.25rem 1.1rem;
+}
+
+.callout .callout-body-container {
+  padding: 0.25rem 1.1rem 0.85rem 1.1rem;
+}
+
+.callout-tip {
+  border-left-color: var(--rl-teal) !important;
+}
+
+.callout-note {
+  border-left-color: var(--rl-accent) !important;
+}
+
+/* Figures */
+.cell-output-display {
+  margin: 0.8rem 0 1.4rem 0;
+}
+
+.cell-output-display img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--rl-border);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+}
+
+/* Math (KaTeX) */
+.katex {
+  font-size: 1.02em;
+  color: #eef3f8;
+}
+
+.katex-display {
+  margin: 1.35rem 0 !important;
+  padding: 0.9rem 1.15rem;
+  background: var(--rl-surface-alt);
+  border: 1px solid var(--rl-border-subtle);
+  border-radius: 9px;
+  overflow-x: auto;
+}
+
+/* Right-hand TOC */
+#TOC {
+  font-family: var(--rl-font-body);
+  font-size: 0.9rem;
+}
+
+#TOC .toc-title,
+#TOC h2 {
+  font-family: var(--rl-font-heading);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--rl-muted);
+  border: none;
+  margin-bottom: 0.6rem;
+}
+
+#TOC a.nav-link {
+  color: var(--rl-muted);
+  border-left: 2px solid transparent;
+  padding-left: 0.75rem;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+#TOC a.nav-link:hover,
+#TOC a.nav-link.active {
+  color: var(--rl-accent);
+  border-left-color: var(--rl-accent);
+}
