@@ -8,11 +8,12 @@ listing:
     - "notes/*/index.qmd"
   sort: "date desc"
   type: default
+  image-align: left
   feed: true
   sort-ui: false
   filter-ui: false
   max-description-length: 220
-  fields: [date, title, description, categories]
+  fields: [image, date, title, description, categories]
 page-layout: full
 sidebar: false
 title-block-banner: true

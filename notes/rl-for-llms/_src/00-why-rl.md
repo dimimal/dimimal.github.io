@@ -1,7 +1,7 @@
 ---
 title: "00 · Why reinforcement learning for language models?"
 description: "How pre-training, mid-training, SFT, and RL fit together, what the reward R actually is, and the KL-regularized objective behind modern post-training."
-date: 2026-12-07
+date: 2026-12-29
 categories: [RL for LLMs, reinforcement learning, foundations]
 ---
 

@@ -453,22 +453,68 @@ pre::-webkit-scrollbar-thumb,
 
 /* Notes listing cards (notes.qmd) */
 .quarto-listing .quarto-post {
+  display: grid !important;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-areas:
+    "meta body"
+    "thumb body";
+  gap: 0.75rem 1.75rem;
+  align-items: start;
   background: var(--rl-surface-alt);
   border: 1px solid var(--rl-border);
   border-radius: 12px;
   padding: 1.35rem 1.5rem;
   margin-bottom: 1.25rem;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .quarto-listing .quarto-post:hover {
   border-color: var(--rl-accent);
   transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.quarto-listing .quarto-post .metadata {
+  grid-area: meta;
+  flex-basis: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.quarto-listing .quarto-post .thumbnail {
+  grid-area: thumb;
+  flex-basis: auto !important;
+  margin: 0 !important;
+  width: 100%;
+}
+
+.quarto-listing .quarto-post .thumbnail img {
+  width: 100%;
+  height: 136px;
+  object-fit: cover;
+  border-radius: 9px;
+  border: 1px solid var(--rl-border);
+  display: block;
+}
+
+.quarto-listing .quarto-post .body {
+  grid-area: body;
+  margin: 0 !important;
+}
+
+@media (max-width: 720px) {
+  .quarto-listing .quarto-post {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "meta"
+      "thumb"
+      "body";
+  }
 }
 
 .quarto-listing .listing-title a {
   font-family: var(--rl-font-heading);
-  font-size: 1.32rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--rl-ink-strong) !important;
   border-bottom: none !important;
@@ -485,7 +531,10 @@ pre::-webkit-scrollbar-thumb,
 
 .quarto-listing .listing-date {
   color: var(--rl-muted);
-  font-size: 0.88rem;
+  font-family: var(--rl-font-heading);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .quarto-listing .listing-categories .listing-category {
@@ -496,4 +545,41 @@ pre::-webkit-scrollbar-thumb,
   color: #a8ceff;
   border-radius: 999px;
   padding: 0.16rem 0.6rem;
+}
+
+/* Series landing page graphics (notes/rl-for-llms/index.qmd) */
+.series-hero-img {
+  margin: 0.25rem 0 1.6rem 0;
+}
+
+.series-hero-img img {
+  width: 100%;
+  max-height: 310px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--rl-border);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+  display: block;
+}
+
+.series-hero-img figcaption,
+.series-hero-img .figure-caption {
+  display: none;
+}
+
+.series-hero-img .img-credit {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--rl-muted);
+  text-align: right;
+}
+
+.rl-roadmap-card {
+  background: var(--rl-surface-alt);
+  border: 1px solid var(--rl-border);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  margin: 0.9rem 0 1.6rem 0;
+  font-family: var(--rl-font-body);
 }

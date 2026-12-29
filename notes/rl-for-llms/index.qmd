@@ -1,15 +1,75 @@
 ---
 title: "RL for LLMs"
 description: "An interactive, first-principles notebook series on reinforcement learning for language models — from the RL loop and KL regularization to PPO, GRPO, DAPO, MO-GRPO, MOPD, and training diagnostics."
-date: 2026-12-07
+date: 2026-12-29
+image: rl-cover.webp
+image-alt: "Glowing blue and orange neural stream illustrating reinforcement learning for language models"
 categories: [RL for LLMs, reinforcement learning, post-training]
 ---
+
+::: {.series-hero-img}
+![Reinforcement learning for language models — interactive first-principles series](rl-cover.webp)
+
+<span class="img-credit">Image: *Artificial Intelligence Concept Art* via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Artificial_Intelligence_Concept_Art.webp) (CC BY-SA 4.0).</span>
+:::
 
 A hands-on technical series on reinforcement learning (RL) for large language models, written for ML practitioners and researchers:
 
 - **First principles to frontier methods:** Starts from the basic RL loop and why SFT + mid-training matter, then builds step by step to PPO, GRPO, DAPO, Dr. GRPO, MO-GRPO, MOPD, and async RL systems.
 - **Live & transparent:** Every figure and number is computed in plain PyTorch on a laptop CPU in seconds — no fabricated curves, and interactive browser sliders let you test how parameters shift the dynamics directly on the page.
 - **Diagnostic mindset:** Each notebook ties the math to the real metrics logged in TRL and verl, showing how to spot healthy optimization versus collapse or reward hacking.
+
+## How the series builds
+
+```{=html}
+<div class="rl-roadmap-card">
+  <svg viewBox="0 0 880 186" width="100%" role="img" aria-label="Four-phase learning arc of the RL for LLMs series">
+    <defs>
+      <marker id="rl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#94a0ad"/>
+      </marker>
+    </defs>
+
+    <!-- Phase 1 -->
+    <rect x="8" y="24" width="196" height="136" rx="12" fill="#161a20" stroke="#4c9aff" stroke-width="1.6"/>
+    <text x="24" y="49" fill="#4c9aff" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 1 · 00–03</text>
+    <text x="24" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Foundations</text>
+    <text x="24" y="96" fill="#b4bfcc" font-size="12">• RL loop &amp; SFT vs. RL</text>
+    <text x="24" y="116" fill="#b4bfcc" font-size="12">• Token MDP, V / Q / A, GAE</text>
+    <text x="24" y="136" fill="#b4bfcc" font-size="12">• Rewards, KL &amp; masking</text>
+
+    <line x1="208" y1="92" x2="228" y2="92" stroke="#94a0ad" stroke-width="1.5" marker-end="url(#rl-arr)"/>
+
+    <!-- Phase 2 -->
+    <rect x="232" y="24" width="196" height="136" rx="12" fill="#161a20" stroke="#22b583" stroke-width="1.6"/>
+    <text x="248" y="49" fill="#22b583" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 2 · 04–05</text>
+    <text x="248" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Core Algorithms</text>
+    <text x="248" y="96" fill="#b4bfcc" font-size="12">• PPO &amp; clipped surrogate</text>
+    <text x="248" y="116" fill="#b4bfcc" font-size="12">• Critic vs. critic-free</text>
+    <text x="248" y="136" fill="#b4bfcc" font-size="12">• GRPO &amp; group baselines</text>
+
+    <line x1="432" y1="92" x2="452" y2="92" stroke="#94a0ad" stroke-width="1.5" marker-end="url(#rl-arr)"/>
+
+    <!-- Phase 3 -->
+    <rect x="456" y="24" width="196" height="136" rx="12" fill="#161a20" stroke="#e06c38" stroke-width="1.6"/>
+    <text x="472" y="49" fill="#e06c38" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 3 · 06–08</text>
+    <text x="472" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Modern Variants</text>
+    <text x="472" y="96" fill="#b4bfcc" font-size="12">• DAPO &amp; Dr. GRPO fixes</text>
+    <text x="472" y="116" fill="#b4bfcc" font-size="12">• Multi-objective MO-GRPO</text>
+    <text x="472" y="136" fill="#b4bfcc" font-size="12">• On-policy distill &amp; MOPD</text>
+
+    <line x1="656" y1="92" x2="676" y2="92" stroke="#94a0ad" stroke-width="1.5" marker-end="url(#rl-arr)"/>
+
+    <!-- Phase 4 -->
+    <rect x="680" y="24" width="192" height="136" rx="12" fill="#161a20" stroke="#d99b26" stroke-width="1.6"/>
+    <text x="696" y="49" fill="#d99b26" font-size="11" font-weight="600" letter-spacing="0.06em">PHASE 4 · 09–10</text>
+    <text x="696" y="72" fill="#f2f5f8" font-size="14.5" font-weight="700">Systems &amp; Ops</text>
+    <text x="696" y="96" fill="#b4bfcc" font-size="12">• Sync vs. async rollouts</text>
+    <text x="696" y="116" fill="#b4bfcc" font-size="12">• Staleness &amp; mismatch</text>
+    <text x="696" y="136" fill="#b4bfcc" font-size="12">• Diagnostics &amp; rewards</text>
+  </svg>
+</div>
+```
 
 ## Available notebooks
 
