@@ -231,7 +231,11 @@ Consider a minimal language model: one prompt (`17 + 25 = ?`), a five-token voca
 
 - **Demonstrations (SFT):** Annotators answer `42` 60% of the time; the rest are near-misses.
 - **Reward (RL):** A verifier returns $r(y) = 1$ if $y$ is `42`, else $0$.
-- **Exact expectation (possible only because $|\mathcal{V}| = 5$):** We enumerate all five answers to remove sampling noise — minimizing cross-entropy to $p_{\text{demo}}$ for SFT, and maximizing $J(\theta) = \mathbb{E}_{y\sim\pi_\theta}[r(y)] = \sum_{y} \pi_\theta(y)\,r(y)$ for RL. (Section 5 shows what changes when sequences cannot be enumerated.)
+- **Exact expectation (possible only because $|\mathcal{V}| = 5$):** We enumerate all five answers to remove sampling noise — minimizing cross-entropy to $p_{\text{demo}}$ for SFT, and maximizing the exact expected reward for RL (Section 5 shows what changes when sequences cannot be enumerated):
+
+$$
+J(\theta) = \mathbb{E}_{y\sim\pi_\theta}[r(y)] = \sum_{y} \pi_\theta(y)\,r(y).
+$$
 
 ```python
 answers = ["42", "41", "43", "32", "I don't know"]
@@ -384,7 +388,13 @@ $$
 What this identity means in intuition and in code:
 
 - **Intuition (reward-weighted SFT on own samples):** $\nabla_\theta \log \pi_\theta(y)$ is the exact same direction SFT uses to make completion $y$ more likely. Multiplying by $r(y)$ pushes up high-reward samples, ignores zero-reward samples, and pushes *down* negative (or below-baseline) samples.
-- **From 1-token toy to full LLM responses:** For a multi-token completion $y = (y_1, \dots, y_T)$, the chain rule splits $\log \pi_\theta(y \mid x) = \sum_{t=1}^T \log \pi_\theta(y_t \mid x, y_{<t})$, so the single sequence reward $r(x, y)$ scales every generated token's gradient — which is why Notebook [01](01-rl-foundations.ipynb) introduces per-token credit assignment.
+- **From 1-token toy to full LLM responses:** For a multi-token completion $y = (y_1, \dots, y_T)$, the chain rule splits the sequence log-probability into a sum over tokens:
+
+  $$
+  \log \pi_\theta(y \mid x) = \sum_{t=1}^T \log \pi_\theta(y_t \mid x, y_{<t}).
+  $$
+
+  So the single sequence reward $r(x, y)$ scales every generated token's gradient — which is why Notebook [01](01-rl-foundations.ipynb) introduces per-token credit assignment.
 - **One-line PyTorch surrogate:** `loss = -(reward * logprob).mean()` produces the exact REINFORCE gradient using only sampled completions, their scalar rewards, and standard log-probabilities.
 - **Seed of the entire series:** PPO, GRPO, DAPO, Dr. GRPO, and MO-GRPO all start from this line — differing in what replaces raw $r(y)$ (the *advantage*), how older samples are reweighted, and how token losses are averaged.
 

@@ -1,6 +1,6 @@
 ---
 title: "About"
-description: "About Dimitrios Mallios - AI Engineer with expertise in Computer Vision, VLMs, SLMs, Model Compression and Agentic AI"
+description: "About Dimitrios Mallios - Applied Scientist focused on training LLMs, VLMs, agents, and agentic recursive self-improvement (RSI)."
 page-layout: full
 ---
 
@@ -21,7 +21,7 @@ page-layout: full
 ::: {.about-bio}
 Hi, I’m Dimitrios, and this is my personal space.
 
-I’m an Applied Scientist with a background in Computer Engineering (MEng) and Artificial Intelligence (MSc). I’ve built AI applications across both industry and academia, working on various AI fields, from computer vision to large language models, vision-language models, autonomous agents and model compression.
+I’m an Applied Scientist with a background in Computer Engineering (MEng) and Artificial Intelligence (MSc). My focus is on training models — LLMs, VLMs, and agents — and using agentic recursive self-improvement (RSI) to optimize everything end to end. Across industry and academia, I’ve also worked across computer vision, model compression, and autonomous AI systems.
 
 What excites me most is incubating new ideas and shaping them into real products. Along the way, I’ve published several research papers and contributed to open-source projects.
 

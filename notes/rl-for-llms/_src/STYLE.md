@@ -43,7 +43,8 @@ categories: [RL for LLMs, <topic>, <topic>]
 2. **What you will learn** — 3–5 bullets.
 3. **The problem** — what goes wrong without this idea; the dynamics it addresses.
 4. **The math** — definitions and the objective in LaTeX, derived step by step, with
-   intuition after each equation. Use the series notation below.
+   intuition after each equation. Put full equations and functions on their own display
+   line (`$$ ... $$`) rather than breaking them across lines inline. Use the series notation below.
 5. **Implementation** — the loss/estimator in plain PyTorch, short and commented, mirroring
    the equation term by term. Where possible verify it numerically (autograd vs closed form,
    or two implementations agreeing).
