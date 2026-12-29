@@ -1,0 +1,33 @@
+---
+title: "RL for LLMs"
+description: "An interactive, first-principles notebook series on reinforcement learning for language models — from the RL loop and KL regularization to PPO, GRPO, DAPO, MO-GRPO, MOPD, and training diagnostics."
+date: 2026-12-07
+categories: [RL for LLMs, reinforcement learning, post-training]
+---
+
+A hands-on technical series on reinforcement learning (RL) for large language models, written for ML practitioners and researchers:
+
+- **First principles to frontier methods:** Starts from the basic RL loop and why SFT + mid-training matter, then builds step by step to PPO, GRPO, DAPO, Dr. GRPO, MO-GRPO, MOPD, and async RL systems.
+- **Live & transparent:** Every figure and number is computed in plain PyTorch on a laptop CPU in seconds — no fabricated curves, and interactive browser sliders let you test how parameters shift the dynamics directly on the page.
+- **Diagnostic mindset:** Each notebook ties the math to the real metrics logged in TRL and verl, showing how to spot healthy optimization versus collapse or reward hacking.
+
+## Available notebooks
+
+| # | Notebook | What it covers | Status |
+|---|---|---|---|
+| 00 | [Why reinforcement learning for language models?](00-why-rl.ipynb) | Classic RL loop → LLM mapping, 4-stage pipeline (pre-training, mid-training, SFT, RL), reward taxonomy, REINFORCE, KL-regularized objective, and interactive explorers | Published |
+
+## Planned series roadmap
+
+| # | Topic | Core question | Status |
+|---|---|---|---|
+| 01 | RL foundations on tokens | How do returns, values, advantages, and baselines turn one reward into a per-token learning signal? | Planned |
+| 02 | Rewards and KL | How are reward models trained, and how should the KL penalty be placed and estimated? | Planned |
+| 03 | Loss masking | Which tokens should receive gradient, and what breaks when the mask is wrong? | Planned |
+| 04 | PPO | How do we reuse samples safely, and what does a critic buy us? | Planned |
+| 05 | GRPO | Can a group of samples replace the critic? | Planned |
+| 06 | DAPO and Dr. GRPO | Which details of GRPO bias training, and how do we fix them? | Planned |
+| 07 | MO-GRPO | What goes wrong when we add several rewards together? | Planned |
+| 08 | On-policy distillation and MOPD | How do we use teachers as a dense reward, and merge several of them? | Planned |
+| 09 | Sync vs. async RL | How do we keep GPUs busy without training on stale data? | Planned |
+| 10 | Diagnostics and reward design | What do we log, how do we read it, and how do we design rewards per task? | Planned |

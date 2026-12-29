@@ -1,19 +1,24 @@
 ---
 title: "Notes"
 author: "Dimitrios Mallios"
-description: "Technical notes, insights, and thoughts on AI Engineering, deep learning, and software development."
+description: "Interactive notebooks and technical notes on reinforcement learning, training LLMs and VLMs, agents, and optimization."
 listing:
-  contents: notes
+  contents:
+    - "notes/*.qmd"
+    - "notes/*/index.qmd"
   sort: "date desc"
   type: default
-  image-align: left
-  image-placeholder: images/Matlab_logo.png
   feed: true
   sort-ui: false
   filter-ui: false
-  max-description-length: 110
-  fields: [image, title, description, categories, reading-time]
+  max-description-length: 220
+  fields: [date, title, description, categories]
 page-layout: full
 sidebar: false
 title-block-banner: true
+format:
+  html:
+    css:
+      - styles.css
+      - notes/rl-for-llms/rl-notes.css
 ---

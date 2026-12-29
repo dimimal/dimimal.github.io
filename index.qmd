@@ -52,13 +52,13 @@ My publications over the years, to get a more updated view, please check my page
 [View Publications →](publications.qmd)
 :::
 
-<!-- ::: {.feature-card}
+::: {.feature-card}
 ### 💭 Technical Notes
 
-Insights, tutorials, and thoughts on AI engineering, deep learning, and software development practices.
+Interactive notebooks and deep-dive notes on reinforcement learning, training LLMs/VLMs, agents, and optimization.
 
 [Read Notes →](notes.qmd)
-::: -->
+:::
 
 :::
 

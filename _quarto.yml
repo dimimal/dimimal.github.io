@@ -22,6 +22,8 @@ website:
         text: Home
       - href: about.qmd
         text: About
+      - href: notes.qmd
+        text: Notes
       # - href: books.qmd
       #   text: Books
       - href: publications.qmd
