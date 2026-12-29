@@ -80,7 +80,7 @@ plt.rcParams.update({
 Before applying RL to language models, here is the core idea in four points:
 
 - **Trial and error, not labels:** Supervised learning tells a model the exact right answer; RL only returns a scalar **reward** saying how well an attempt went.
-- **The agent–environment loop:** An **agent** uses a **policy** $\pi_\theta(a \mid s)$ to choose an **action** $a$ in a **state** $s$; the **environment** updates the state and returns a **reward** $r$. One full interaction (a game, or one LLM reply) is an **episode**.
+- **The agent–environment loop:** An **agent** uses a **policy** $\pi_\theta(a \mid s)$ to choose an **action** $a$ in a **state** $s$; the **environment** updates the state and returns a **reward** $r$. One full interaction (a game, or one LLM reply) is an **episode** ([Sutton & Barto, 2018](http://incompleteideas.net/book/the-book-2nd.html)).
 - **Three classic challenges:** *Exploration vs. exploitation* (try new actions vs. repeat what worked), *credit assignment* (when reward arrives only at the end, which actions earned it?), and *on-policy data* (your own choices determine which mistakes you see).
 - **Direct map to LLMs:** An LLM is a policy whose actions are tokens — Notebook [01](01-rl-foundations.ipynb) formalizes this as a token-level MDP; the diagram below gives the big picture.
 
@@ -206,7 +206,7 @@ plt.show()
 
 - **When it is applied:** Between bulk pre-training and post-training — either as a dedicated annealing phase as the learning rate decays, or as continued pre-training right before SFT.
 - **Why it is applied:** Post-training (SFT and RL) is far better at *eliciting and formatting* existing capabilities than teaching large bodies of new knowledge from scratch.
-- **What it targets:** Higher-density, cleaner data in key domains (math, code, science, synthetic reasoning traces) and context-length extension (e.g., to 32k–128k+), giving SFT and RL a stronger base to build on.
+- **What it targets:** Higher-density, cleaner data in key domains (math, code, science, synthetic reasoning traces) and context-length extension (e.g., to 32k–128k+), giving SFT and RL a stronger base to build on (see e.g. [OLMo 2, arXiv:2501.00656](https://arxiv.org/abs/2501.00656)).
 
 ### Why SFT is indispensable
 
@@ -351,7 +351,7 @@ In our toy, the reward was an exact math checker — one of five ways rewards ar
 | Reward source | Example | Signal | Main risk |
 |---|---|---|---|
 | Learned reward model (RLHF) | A model trained on human preference pairs scores helpfulness | Dense in value, available for any prompt | Over-optimization: the policy exploits model quirks (e.g., verbosity) |
-| Verifier (RLVR) | Exact-match on a math answer; unit tests for code | Binary and sparse, but grounded | Weak checkers (brittle parsers, incomplete tests) get gamed |
+| Verifier (RLVR, [Tülu 3](https://arxiv.org/abs/2411.15124)) | Exact-match on a math answer; unit tests for code | Binary and sparse, but grounded | Weak checkers (brittle parsers, incomplete tests) get gamed |
 | LLM judge / rubric | A strong model grades against instance-specific criteria | Flexible across open-ended tasks | Judge biases (position, length, "master key" phrases) |
 | Teacher model (distillation) | Per-token log-probability under a stronger model | Dense, per token | Student capability is bounded by the teacher |
 | Environment outcome (agents) | Task solved in a sandbox, valid tool execution | Sparse, long horizon | Reward tampering with the environment or grader |
@@ -595,11 +595,14 @@ Papers differ in their symbols, so we fix one consistent convention across the s
 
 ## References
 
+- Sutton & Barto, *Reinforcement Learning: An Introduction* (2nd ed.), MIT Press, 2018, [online edition](http://incompleteideas.net/book/the-book-2nd.html).
+- Williams, *Simple statistical gradient-following algorithms for connectionist reinforcement learning*, [Machine Learning 8, 1992](https://link.springer.com/article/10.1007/BF00992696).
 - Ziegler et al., *Fine-Tuning Language Models from Human Preferences*, [arXiv:1909.08593](https://arxiv.org/abs/1909.08593).
 - Ouyang et al., *Training language models to follow instructions with human feedback* (InstructGPT), [arXiv:2203.02155](https://arxiv.org/abs/2203.02155).
 - Gao, Schulman, Hilton, *Scaling Laws for Reward Model Overoptimization*, [arXiv:2210.10760](https://arxiv.org/abs/2210.10760).
 - Zheng et al., *Secrets of RLHF in Large Language Models Part I: PPO*, [arXiv:2307.04964](https://arxiv.org/abs/2307.04964).
+- Lambert et al., *Tülu 3: Pushing Frontiers in Open Language Model Post-Training* (RLVR), [arXiv:2411.15124](https://arxiv.org/abs/2411.15124).
+- OLMo Team, *2 OLMo 2 Furious* (mid-training), [arXiv:2501.00656](https://arxiv.org/abs/2501.00656).
 - DeepSeek-AI, *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*, [arXiv:2501.12948](https://arxiv.org/abs/2501.12948).
 - Yu et al., *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*, [arXiv:2503.14476](https://arxiv.org/abs/2503.14476).
-- Williams, *Simple statistical gradient-following algorithms for connectionist reinforcement learning*, Machine Learning 8, 1992.
 - Lambert, *Reinforcement Learning from Human Feedback* (book), [arXiv:2504.12501](https://arxiv.org/abs/2504.12501).
