@@ -2,15 +2,15 @@
 title: "RL for LLMs"
 description: "An interactive, first-principles notebook series on reinforcement learning for language models — from the RL loop and KL regularization to PPO, GRPO, DAPO, MO-GRPO, MOPD, and training diagnostics."
 date: 2026-12-29
-image: rl-cover.webp
-image-alt: "Glowing blue and orange neural stream illustrating reinforcement learning for language models"
+image: rl-cover.png
+image-alt: "Policy rollouts exploring a 2D reward landscape and converging onto a high-reward peak"
 categories: [RL for LLMs, reinforcement learning, post-training]
 ---
 
 ::: {.series-hero-img}
-![Reinforcement learning for language models — interactive first-principles series](rl-cover.webp)
+![Policy rollouts exploring a reward landscape — high-reward trajectories climb toward the summit while low-reward rollouts fade out](rl-cover.png)
 
-<span class="img-credit">Image: *Artificial Intelligence Concept Art* via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Artificial_Intelligence_Concept_Art.webp) (CC BY-SA 4.0).</span>
+<span class="img-credit">Sampled policy rollouts exploring a reward landscape: high-reward trajectories converge onto the summit (+R) while low-reward rollouts are pruned.</span>
 :::
 
 A hands-on technical series on reinforcement learning (RL) for large language models, written for ML practitioners and researchers:
