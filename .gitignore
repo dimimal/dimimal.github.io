@@ -2,3 +2,9 @@
 /_site/
 .vscode
 **/*.quarto_ipynb
+
+# local tooling / render output
+.venv/
+/docs/
+__pycache__/
+*.pyc
